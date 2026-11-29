@@ -2,7 +2,7 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING
 
-lazy from PySide6.QtWidgets import QCheckBox, QFormLayout, QGroupBox, QHBoxLayout, QSpinBox, QVBoxLayout, QWidget
+lazy from PySide6.QtWidgets import QFormLayout, QGroupBox, QHBoxLayout, QSpinBox, QVBoxLayout, QWidget
 
 lazy from core import common, gui_vars
 
@@ -25,31 +25,29 @@ class CropTrim(QWidget):
         layout = QVBoxLayout(self)
         layout.setContentsMargins(14, 14, 14, 14)
 
-        crop_group = QGroupBox("Crop")
-        crop_layout = QFormLayout(crop_group)
-        self.crop_enabled = QCheckBox("Enable crop")
-        self.crop_enabled.toggled.connect(self._value("crop", "crop_enabled").set)
-        crop_layout.addRow("", self.crop_enabled)
+        self.crop_group = QGroupBox("Crop")
+        self.crop_group.setCheckable(True)
+        self.crop_group.toggled.connect(self._value("crop", "crop_enabled").set)
+        crop_layout = QFormLayout(self.crop_group)
         crop_layout.addRow("Top-left corner (X / Y)", self._spin_pair("crop", "left_top_x", "left_top_y"))
         crop_layout.addRow("Box dimensions (width / height)", self._spin_pair("crop", "width", "height"))
         common.ToolTip(
-            self.crop_enabled,
+            self.crop_group,
             "Crop the video using the values below. The crop is only applied if the values differ from the original video.",
         )
-        layout.addWidget(crop_group)
+        layout.addWidget(self.crop_group)
 
-        trim_group = QGroupBox("Trim")
-        trim_layout = QFormLayout(trim_group)
-        self.trim_enabled = QCheckBox("Enable trim")
-        self.trim_enabled.toggled.connect(self._value("trim", "trim_enabled").set)
-        trim_layout.addRow("", self.trim_enabled)
+        self.trim_group = QGroupBox("Trim")
+        self.trim_group.setCheckable(True)
+        self.trim_group.toggled.connect(self._value("trim", "trim_enabled").set)
+        trim_layout = QFormLayout(self.trim_group)
         trim_layout.addRow("Start (HH : MM : SS . MS)", self._time_fields("start"))
         trim_layout.addRow("End (HH : MM : SS . MS)", self._time_fields("end"))
         common.ToolTip(
-            self.trim_enabled,
+            self.trim_group,
             "Trim the video using the timestamps below. Trimming is only applied if the timestamps differ from the original.",
         )
-        layout.addWidget(trim_group)
+        layout.addWidget(self.trim_group)
         layout.addStretch(1)
         self.sync_controls()
 
@@ -88,7 +86,7 @@ class CropTrim(QWidget):
         return box
 
     def sync_controls(self) -> None:
-        self.crop_enabled.setChecked(self.gui_vars.settings["crop"]["crop_enabled"]["var"].get())
-        self.trim_enabled.setChecked(self.gui_vars.settings["trim"]["trim_enabled"]["var"].get())
+        self.crop_group.setChecked(self.gui_vars.settings["crop"]["crop_enabled"]["var"].get())
+        self.trim_group.setChecked(self.gui_vars.settings["trim"]["trim_enabled"]["var"].get())
         for (section, key), box in self._spinboxes.items():
             box.setValue(self.gui_vars.settings[section][key]["var"].get())
