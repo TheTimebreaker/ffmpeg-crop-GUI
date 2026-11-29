@@ -1,11 +1,11 @@
-import datetime
-import json
-import logging
-import re
-import subprocess
-import sys
-from dataclasses import dataclass
 from typing import Any, overload
+lazy import datetime
+lazy import json
+lazy import logging
+lazy import re
+lazy import subprocess
+lazy import sys
+lazy from dataclasses import dataclass
 
 
 class Timestamp:

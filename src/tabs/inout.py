@@ -1,12 +1,12 @@
 from __future__ import annotations
 
-import subprocess
-from collections.abc import Callable
 from typing import TYPE_CHECKING, Final, override
+lazy import subprocess
+lazy from collections.abc import Callable
 
-from PySide6.QtCore import Qt
-from PySide6.QtGui import QMouseEvent
-from PySide6.QtWidgets import (
+lazy from PySide6.QtCore import Qt
+lazy from PySide6.QtGui import QMouseEvent
+lazy from PySide6.QtWidgets import (
     QCheckBox,
     QComboBox,
     QFileDialog,
@@ -21,7 +21,7 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
-from core import common, gui_vars, media_info
+lazy from core import common, gui_vars, media_info
 
 if TYPE_CHECKING:
     from main import GUI

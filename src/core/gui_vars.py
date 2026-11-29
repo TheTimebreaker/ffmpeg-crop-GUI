@@ -1,6 +1,6 @@
 from typing import Any, TypedDict
 
-from core import filters
+lazy from core import filters
 
 
 class Value:

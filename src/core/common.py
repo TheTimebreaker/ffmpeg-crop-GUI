@@ -1,6 +1,6 @@
 from typing import Any
 
-from PySide6.QtWidgets import QWidget
+lazy from PySide6.QtWidgets import QWidget
 
 
 class ToolTip:

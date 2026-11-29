@@ -1,6 +1,6 @@
 from pathlib import Path
 
-from PySide6.QtWidgets import QFileDialog, QWidget
+lazy from PySide6.QtWidgets import QFileDialog, QWidget
 
 
 def select_font_path(parent: QWidget) -> Path | None:

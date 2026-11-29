@@ -1,14 +1,14 @@
-import atexit
-import shlex
-import subprocess
-import sys
-import uuid
-from pathlib import Path
-from typing import Literal, override
+lazy import atexit
+lazy import shlex
+lazy import subprocess
+lazy import sys
+lazy import uuid
+lazy from pathlib import Path
+lazy from typing import Literal, override
 
-from PySide6.QtCore import QMimeData
-from PySide6.QtGui import QDragEnterEvent, QDropEvent
-from PySide6.QtWidgets import (
+lazy from PySide6.QtCore import QMimeData
+lazy from PySide6.QtGui import QDragEnterEvent, QDropEvent
+lazy from PySide6.QtWidgets import (
     QApplication,
     QMainWindow,
     QMessageBox,
@@ -17,10 +17,10 @@ from PySide6.QtWidgets import (
     QVBoxLayout,
     QWidget,
 )
-from send2trash import send2trash  # type: ignore[import-untyped]
+lazy from send2trash import send2trash  # type: ignore[import-untyped]
 
-from core import gui_vars, media_info
-from tabs import croptrim, inout, videofilter
+lazy from core import gui_vars, media_info
+lazy from tabs import croptrim, inout, videofilter
 
 # TODO: dont reset encoder settings
 # TODO: add reset encoder settings button

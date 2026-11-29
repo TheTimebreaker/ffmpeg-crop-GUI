@@ -2,8 +2,8 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING, cast
 
-from PySide6.QtCore import Qt
-from PySide6.QtWidgets import (
+lazy from PySide6.QtCore import Qt
+lazy from PySide6.QtWidgets import (
     QComboBox,
     QDialog,
     QDialogButtonBox,
@@ -18,8 +18,8 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
-from core import common, filters, gui_vars
-from core.fontselector import select_font_path
+lazy from core import common, filters, gui_vars
+lazy from core.fontselector import select_font_path
 
 if TYPE_CHECKING:
     from main import GUI
