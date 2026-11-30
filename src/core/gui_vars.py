@@ -1,6 +1,46 @@
 from typing import Any, TypedDict
 
+lazy from pydantic import BaseModel, Field
+
 lazy from core import filters
+
+
+class CropSettings(BaseModel):
+    enabled: bool = True
+    width: int = 0
+    height: int = 0
+    original_width: int = 0
+    original_height: int = 0
+    left_top_x: int = 0
+    left_top_y: int = 0
+    original_left_top_x: int = 0
+    original_left_top_y: int = 0
+
+
+class TrimSettings(BaseModel):  # TODO(TheTimebreaker): swap over to a proper timecode object
+    enabled: bool = True
+    hh_start: int = 0
+    mm_start: int = 0
+    ss_start: int = 0
+    ms_start: int = 0
+    hh_end: int = 0
+    mm_end: int = 0
+    ss_end: int = 0
+    ms_end: int = 0
+    original_hh_end: int = 0
+    original_mm_end: int = 0
+    original_ss_end: int = 0
+    original_ms_end: int = 0
+
+
+class CurrentFileSettings(BaseModel):
+    crop: CropSettings = Field(default_factory=CropSettings)
+    trim: TrimSettings = Field(default_factory=TrimSettings)
+
+    def reset_to_defaults(self) -> None:
+        defaults = type(self)()
+        for field in type(self).model_fields:
+            setattr(self, field, getattr(defaults, field))
 
 
 class Value:
@@ -29,32 +69,6 @@ class GuiVars:
                 "normalize_audio": {"default": True, "var": Value(True)},
                 "force_reencoding_video": {"default": False, "var": Value(False)},
                 "selected_encoder_video": {"default": "libx265", "var": Value("libx265")},
-            },
-            "crop": {
-                "crop_enabled": {"default": True, "var": Value(True)},
-                "width": {"default": 0, "var": Value(0)},
-                "height": {"default": 0, "var": Value(0)},
-                "original_width": {"default": 0, "var": Value(0)},
-                "original_height": {"default": 0, "var": Value(0)},
-                "left_top_x": {"default": 0, "var": Value(0)},
-                "left_top_y": {"default": 0, "var": Value(0)},
-                "original_left_top_x": {"default": 0, "var": Value(0)},
-                "original_left_top_y": {"default": 0, "var": Value(0)},
-            },
-            "trim": {
-                "trim_enabled": {"default": True, "var": Value(True)},
-                "hh_start": {"default": 0, "var": Value(0)},
-                "mm_start": {"default": 0, "var": Value(0)},
-                "ss_start": {"default": 0, "var": Value(0)},
-                "ms_start": {"default": 0, "var": Value(0)},
-                "hh_end": {"default": 0, "var": Value(0)},
-                "mm_end": {"default": 0, "var": Value(0)},
-                "ss_end": {"default": 0, "var": Value(0)},
-                "ms_end": {"default": 0, "var": Value(0)},
-                "original_hh_end": {"default": 0, "var": Value(0)},
-                "original_mm_end": {"default": 0, "var": Value(0)},
-                "original_ss_end": {"default": 0, "var": Value(0)},
-                "original_ms_end": {"default": 0, "var": Value(0)},
             },
             "videofilters": {"selected": {"default": "", "var": Value("")}},
             "libx264": {

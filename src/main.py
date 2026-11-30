@@ -39,7 +39,7 @@ def ffmpeg_drawtext_escape(text: str) -> str:
 
 
 class GUI(QMainWindow):
-    def __init__(self, state: gui_vars.GuiVars) -> None:
+    def __init__(self, state: gui_vars.GuiVars, current_file_settings: gui_vars.CurrentFileSettings) -> None:
         super().__init__()
         self.setWindowTitle("FFmpeg Crop GUI")
         self.setMinimumSize(800, 480)
@@ -47,6 +47,7 @@ class GUI(QMainWindow):
         self.setAcceptDrops(True)
         self.cleanup_files: list[Path] = []
         self.gui_vars = state
+        self.current_file_settings = current_file_settings
         self.max_volume = 0.0
         self._build_ui()
 
@@ -55,9 +56,9 @@ class GUI(QMainWindow):
         layout = QVBoxLayout(central)
         layout.setContentsMargins(8, 8, 8, 8)
         self.notebook = QTabWidget()
-        self.inout = inout.InOut(self, self.gui_vars)
-        self.tab_crop = croptrim.CropTrim(self, self.gui_vars)
-        self.tab_videofilter = videofilter.Videofilter(self, self.gui_vars)
+        self.inout = inout.InOut(self, self.gui_vars, self.current_file_settings)
+        self.tab_crop = croptrim.CropTrim(self, self.gui_vars, self.current_file_settings)
+        self.tab_videofilter = videofilter.Videofilter(self, self.gui_vars, self.current_file_settings)
         self.notebook.addTab(self.inout, "Input / Output")
         self.notebook.addTab(self.tab_crop, "Crop / Trim")
         self.notebook.addTab(self.tab_videofilter, "Video Filters")
@@ -70,6 +71,7 @@ class GUI(QMainWindow):
 
     def _reset_to_defaults(self) -> None:
         self.gui_vars.reset_settings_to_default()
+        self.current_file_settings.reset_to_defaults()
         self.sync_controls()
 
     def sync_controls(self) -> None:
@@ -104,31 +106,21 @@ class GUI(QMainWindow):
 
     def get_timestamps(self) -> tuple[media_info.Timestamp, media_info.Timestamp] | Literal[False]:
         try:
-            values = self.gui_vars.settings["trim"]
-            start = media_info.Timestamp(
-                int(values["hh_start"]["var"].get()),
-                int(values["mm_start"]["var"].get()),
-                int(values["ss_start"]["var"].get()),
-                int(values["ms_start"]["var"].get()),
-            )
-            end = media_info.Timestamp(
-                int(values["hh_end"]["var"].get()),
-                int(values["mm_end"]["var"].get()),
-                int(values["ss_end"]["var"].get()),
-                int(values["ms_end"]["var"].get()),
-            )
+            values = self.current_file_settings.trim
+            start = media_info.Timestamp(values.hh_start, values.mm_start, values.ss_start, values.ms_start)
+            end = media_info.Timestamp(values.hh_end, values.mm_end, values.ss_end, values.ms_end)
         except TypeError, ValueError:
             QMessageBox.critical(self, "Invalid timestamps", "Timestamp values must be valid numbers.")
             return False
         return start, end
 
     def get_crop(self) -> tuple[int, int, int, int]:
-        values = self.gui_vars.settings["crop"]
+        values = self.current_file_settings.crop
         return (
-            int(values["width"]["var"].get()),
-            int(values["height"]["var"].get()),
-            int(values["left_top_x"]["var"].get()),
-            int(values["left_top_y"]["var"].get()),
+            values.width,
+            values.height,
+            values.left_top_x,
+            values.left_top_y,
         )
 
     def get_encoder_args_video_libx264(self) -> list[str]:
@@ -194,27 +186,28 @@ class GUI(QMainWindow):
         audio_copy = True
         cmd = ["ffmpeg", "-i", file, "-y"]
 
-        if self.gui_vars.settings["trim"]["trim_enabled"]["var"].get():
+        trim_settings = self.current_file_settings.trim
+        if trim_settings.enabled:
             if timestamp_start != media_info.Timestamp(0, 0, 0, 0):
                 cmd.extend(["-ss", str(timestamp_start)])
                 video_copy = False
             original_end = media_info.Timestamp(
-                self.gui_vars.settings["trim"]["original_hh_end"]["var"].get(),
-                self.gui_vars.settings["trim"]["original_mm_end"]["var"].get(),
-                self.gui_vars.settings["trim"]["original_ss_end"]["var"].get(),
-                self.gui_vars.settings["trim"]["original_ms_end"]["var"].get(),
+                trim_settings.original_hh_end,
+                trim_settings.original_mm_end,
+                trim_settings.original_ss_end,
+                trim_settings.original_ms_end,
             )
             if timestamp_end != original_end:
                 cmd.extend(["-to", str(timestamp_end)])
                 video_copy = False
 
         video_filters: list[str] = []
-        crop = self.gui_vars.settings["crop"]
-        if self.gui_vars.settings["crop"]["crop_enabled"]["var"].get() and (
-            width != crop["original_width"]["var"].get()
-            or height != crop["original_height"]["var"].get()
-            or left_top_x != crop["original_left_top_x"]["var"].get()
-            or left_top_y != crop["original_left_top_y"]["var"].get()
+        crop_settings = self.current_file_settings.crop
+        if crop_settings.enabled and (
+            width != crop_settings.original_width
+            or height != crop_settings.original_height
+            or left_top_x != crop_settings.original_left_top_x
+            or left_top_y != crop_settings.original_left_top_y
         ):
             video_filters.append(f"crop={width}:{height}:{left_top_x}:{left_top_y}")
             video_copy = False
@@ -234,7 +227,10 @@ class GUI(QMainWindow):
         output_file = ".".join(file.split(".")[:-1]) + "-cropped." + file.split(".")[-1]
         cmd.append(output_file)
 
-        print(cmd, printable_command(cmd))
+        print("=" * 20)
+        print(self.gui_vars)
+        print(self.current_file_settings)
+        print(printable_command(cmd))
         try:
             if sys.platform == "win32":
                 result = subprocess.run(cmd, creationflags=subprocess.CREATE_NO_WINDOW, check=False)
@@ -261,7 +257,7 @@ def main() -> int:
     app = QApplication(sys.argv)
     app.setApplicationName("FFmpeg Crop GUI")
     state = gui_vars.GuiVars()
-    gui = GUI(state)
+    gui = GUI(state, gui_vars.CurrentFileSettings())
     atexit.register(cleanup, gui)
     gui.show()
     return app.exec()

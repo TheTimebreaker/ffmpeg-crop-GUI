@@ -46,10 +46,11 @@ class InOut(QWidget):
         "libx265": ("DEFAULT", "grain", "fastdecode", "zerolatency"),
     }
 
-    def __init__(self, parent: GUI, state: gui_vars.GuiVars) -> None:
+    def __init__(self, parent: GUI, state: gui_vars.GuiVars, current_file_settings: gui_vars.CurrentFileSettings) -> None:
         super().__init__()
         self.controller = parent
         self.gui_vars = state
+        self.current_file_settings = current_file_settings
         self._build_ui()
 
     def _value(self, section: str, key: str) -> gui_vars.Value:
@@ -211,7 +212,7 @@ class InOut(QWidget):
             ("original_left_top_x", 0),
             ("original_left_top_y", 0),
         ):
-            self.gui_vars.settings["crop"][key]["var"].set(value)
+            setattr(self.current_file_settings.crop, key, value)
 
         for key, value in (
             ("hh_start", 0),
@@ -227,5 +228,5 @@ class InOut(QWidget):
             ("original_ss_end", duration.ss),
             ("original_ms_end", duration.ms),
         ):
-            self.gui_vars.settings["trim"][key]["var"].set(value)
+            setattr(self.current_file_settings.trim, key, value)
         self.controller.sync_controls()

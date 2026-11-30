@@ -2,7 +2,7 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING
 
-lazy from PySide6.QtWidgets import QFormLayout, QGroupBox, QHBoxLayout, QSpinBox, QVBoxLayout, QWidget
+lazy from PySide6.QtWidgets import QFormLayout, QGroupBox, QHBoxLayout, QLabel, QSpinBox, QVBoxLayout, QWidget
 
 lazy from core import common, gui_vars
 
@@ -11,15 +11,13 @@ if TYPE_CHECKING:
 
 
 class CropTrim(QWidget):
-    def __init__(self, parent: GUI, state: gui_vars.GuiVars) -> None:
+    def __init__(self, parent: GUI, state: gui_vars.GuiVars, current_file_settings: gui_vars.CurrentFileSettings) -> None:
         super().__init__()
         self.gui_vars = state
+        self.current_file_settings = current_file_settings
         self.controller = parent
         self._spinboxes: dict[tuple[str, str], QSpinBox] = {}
         self._build_ui()
-
-    def _value(self, section: str, key: str) -> gui_vars.Value:
-        return self.gui_vars.settings[section][key]["var"]
 
     def _build_ui(self) -> None:
         layout = QVBoxLayout(self)
@@ -27,7 +25,7 @@ class CropTrim(QWidget):
 
         self.crop_group = QGroupBox("Crop")
         self.crop_group.setCheckable(True)
-        self.crop_group.toggled.connect(self._value("crop", "crop_enabled").set)
+        self.crop_group.toggled.connect(self._toggle_crop_enabled)
         crop_layout = QFormLayout(self.crop_group)
         crop_layout.addRow("Top-left corner (X / Y)", self._spin_pair("crop", "left_top_x", "left_top_y"))
         crop_layout.addRow("Box dimensions (width / height)", self._spin_pair("crop", "width", "height"))
@@ -39,7 +37,7 @@ class CropTrim(QWidget):
 
         self.trim_group = QGroupBox("Trim")
         self.trim_group.setCheckable(True)
-        self.trim_group.toggled.connect(self._value("trim", "trim_enabled").set)
+        self.trim_group.toggled.connect(self._toggle_trim_enabled)
         trim_layout = QFormLayout(self.trim_group)
         trim_layout.addRow("Start (HH : MM : SS . MS)", self._time_fields("start"))
         trim_layout.addRow("End (HH : MM : SS . MS)", self._time_fields("end"))
@@ -50,6 +48,12 @@ class CropTrim(QWidget):
         layout.addWidget(self.trim_group)
         layout.addStretch(1)
         self.sync_controls()
+
+    def _toggle_crop_enabled(self, enabled: bool) -> None:
+        self.current_file_settings.crop.enabled = enabled
+
+    def _toggle_trim_enabled(self, enabled: bool) -> None:
+        self.current_file_settings.trim.enabled = enabled
 
     def _spin_pair(self, section: str, first: str, second: str) -> QWidget:
         row = QWidget()
@@ -73,20 +77,19 @@ class CropTrim(QWidget):
 
     @staticmethod
     def _separator(text: str) -> QWidget:
-        from PySide6.QtWidgets import QLabel
-
         return QLabel(text)
 
     def _spinbox(self, section: str, key: str, minimum: int, maximum: int) -> QSpinBox:
         box = QSpinBox()
         box.setRange(minimum, maximum)
         box.setKeyboardTracking(False)
-        box.valueChanged.connect(self._value(section, key).set)
+        box.valueChanged.connect(lambda value: setattr(getattr(self.current_file_settings, section), key, value))
         self._spinboxes[(section, key)] = box
         return box
 
     def sync_controls(self) -> None:
-        self.crop_group.setChecked(self.gui_vars.settings["crop"]["crop_enabled"]["var"].get())
-        self.trim_group.setChecked(self.gui_vars.settings["trim"]["trim_enabled"]["var"].get())
+        self.crop_group.setChecked(self.current_file_settings.crop.enabled)
+        self.trim_group.setChecked(self.current_file_settings.trim.enabled)
         for (section, key), box in self._spinboxes.items():
-            box.setValue(self.gui_vars.settings[section][key]["var"].get())
+            settings = getattr(self.current_file_settings, section)
+            box.setValue(getattr(settings, key))

@@ -132,9 +132,10 @@ class VideofilterArgsDialog(QDialog):
 
 
 class Videofilter(QWidget):
-    def __init__(self, parent: GUI, state: gui_vars.GuiVars) -> None:
+    def __init__(self, parent: GUI, state: gui_vars.GuiVars, current_file_settings: gui_vars.CurrentFileSettings) -> None:
         super().__init__()
         self.gui_vars = state
+        self.current_file_settings = current_file_settings
         self.controller = parent
         self._build_ui()
 
