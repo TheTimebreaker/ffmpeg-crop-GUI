@@ -1,4 +1,3 @@
-from typing import Any, overload
 lazy import datetime
 lazy import json
 lazy import logging
@@ -6,6 +5,8 @@ lazy import re
 lazy import subprocess
 lazy import sys
 lazy from dataclasses import dataclass
+lazy from pathlib import Path
+lazy from typing import Any, overload
 
 
 class Timestamp:
@@ -63,9 +64,9 @@ class VideoInfo:
     max_volume: float
 
 
-def get_video_info(path: str) -> VideoInfo:
-    def get_whd(path: str) -> tuple[int, int, Timestamp]:
-        cmd = [
+def get_video_info(path: Path) -> VideoInfo:
+    def get_whd(path: Path) -> tuple[int, int, Timestamp]:
+        cmd: list[str] = [
             "ffprobe",
             "-v",
             "error",
@@ -77,7 +78,7 @@ def get_video_info(path: str) -> VideoInfo:
             "format=duration",
             "-of",
             "json",
-            path,
+            str(path),
         ]
 
         result = subprocess.run(cmd, **subprocess_kwargs)  # type: ignore # necessary because mypy is stupid with overloads
@@ -94,15 +95,15 @@ def get_video_info(path: str) -> VideoInfo:
 
         return width, height, Timestamp(duration)
 
-    def get_max_volume(path: str) -> float:
-        cmd = [
+    def get_max_volume(path: Path) -> float:
+        cmd: list[str] = [
             "ffmpeg",
             "-hide_banner",
             "-nostats",
             "-loglevel",
             "info",
             "-i",
-            path,
+            str(path),
             "-map",
             "0:a:0",
             "-vn",

@@ -11,9 +11,9 @@ if TYPE_CHECKING:
 
 
 class CropTrim(QWidget):
-    def __init__(self, parent: GUI, state: gui_vars.GuiVars, current_file_settings: gui_vars.CurrentFileSettings) -> None:
+    def __init__(self, parent: GUI, processing_settings: gui_vars.ProcessingSettings, current_file_settings: gui_vars.CurrentFileSettings) -> None:
         super().__init__()
-        self.gui_vars = state
+        self.processing_settings = processing_settings
         self.current_file_settings = current_file_settings
         self.controller = parent
         self._spinboxes: dict[tuple[str, str], QSpinBox] = {}

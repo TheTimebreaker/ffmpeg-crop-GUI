@@ -1,9 +1,11 @@
 from __future__ import annotations
 
-from typing import TYPE_CHECKING, Final, override
 lazy import subprocess
 lazy from collections.abc import Callable
+lazy from pathlib import Path
+lazy from typing import TYPE_CHECKING, override
 
+lazy from pydantic_gui_settings_editor.gui import SettingsForm
 lazy from PySide6.QtCore import Qt
 lazy from PySide6.QtGui import QMouseEvent
 lazy from PySide6.QtWidgets import (
@@ -15,13 +17,14 @@ lazy from PySide6.QtWidgets import (
     QGroupBox,
     QHBoxLayout,
     QLabel,
+    QMessageBox,
     QPushButton,
     QSlider,
     QVBoxLayout,
     QWidget,
 )
 
-lazy from core import common, gui_vars, media_info
+lazy from core import common, encoders, gui_vars, media_info
 
 if TYPE_CHECKING:
     from main import GUI
@@ -39,22 +42,12 @@ class DoubleClickLabel(QLabel):
 
 
 class InOut(QWidget):
-    CODECS_VIDEO: Final = ("libx264", "libx265")
-    PRESETS: Final = ("ultrafast", "superfast", "veryfast", "faster", "fast", "medium", "slow", "slower", "veryslow", "placebo")
-    TUNES: Final = {
-        "libx264": ("DEFAULT", "film", "animation", "grain", "stillimage", "fastdecode", "zerolatency"),
-        "libx265": ("DEFAULT", "grain", "fastdecode", "zerolatency"),
-    }
-
-    def __init__(self, parent: GUI, state: gui_vars.GuiVars, current_file_settings: gui_vars.CurrentFileSettings) -> None:
+    def __init__(self, parent: GUI, processing_settings: gui_vars.ProcessingSettings, current_file_settings: gui_vars.CurrentFileSettings) -> None:
         super().__init__()
         self.controller = parent
-        self.gui_vars = state
+        self.processing_settings = processing_settings
         self.current_file_settings = current_file_settings
         self._build_ui()
-
-    def _value(self, section: str, key: str) -> gui_vars.Value:
-        return self.gui_vars.settings[section][key]["var"]
 
     def _build_ui(self) -> None:
         layout = QVBoxLayout(self)
@@ -80,7 +73,7 @@ class InOut(QWidget):
         audio_encoder_group = QGroupBox("Audio encoder")
         audio_encoder_layout = QFormLayout(audio_encoder_group)
         self.normalize_audio = QCheckBox("Automatically normalize audio to -1.0 dB")
-        self.normalize_audio.toggled.connect(self._value("general", "normalize_audio").set)
+        self.normalize_audio.toggled.connect(self._toggle_normalize_audio_enabled)
         audio_encoder_layout.addRow("", self.normalize_audio)
         layout.addWidget(audio_encoder_group)
 
@@ -94,7 +87,7 @@ class InOut(QWidget):
         video_encoder_settings = QWidget()
         video_encoder_form = QFormLayout(video_encoder_settings)
         self.force_reencoding = QCheckBox("Force reencoding")
-        self.force_reencoding.toggled.connect(self._value("general", "force_reencoding_video").set)
+        self.force_reencoding.toggled.connect(self._toggle_force_reencoding_enabled)
         video_encoder_form.addRow("Re-encode", self.force_reencoding)
         common.ToolTip(
             self.force_reencoding,
@@ -102,51 +95,11 @@ class InOut(QWidget):
         )
 
         self.encoder = QComboBox()
-        self.encoder.addItems(self.CODECS_VIDEO)
+        self.encoder.addItems(list(encoders.VideoEncoderEnum))
         self.encoder.currentTextChanged.connect(self._select_encoder)
         video_encoder_form.addRow("Codec", self.encoder)
         video_encoder_layout.addWidget(video_encoder_settings)
         layout.addWidget(self.video_encoder_group)
-
-        self.codec_options: dict[str, QGroupBox] = {}
-        self.crf_sliders: dict[str, QSlider] = {}
-        self.preset_boxes: dict[str, QComboBox] = {}
-        self.tune_boxes: dict[str, QComboBox] = {}
-        for codec in self.CODECS_VIDEO:
-            group = QGroupBox(f"{codec} options")
-            form = QFormLayout(group)
-            slider = QSlider(Qt.Orientation.Horizontal)
-            slider.setRange(0, 51)
-            slider.valueChanged.connect(self._value(codec, "crf").set)
-            slider_value = QLabel()
-            slider.valueChanged.connect(lambda value, label=slider_value: label.setText(str(value)))
-            slider_row = QWidget()
-            slider_layout = QHBoxLayout(slider_row)
-            slider_layout.setContentsMargins(0, 0, 0, 0)
-            slider_layout.addWidget(slider, 1)
-            slider_layout.addWidget(slider_value)
-            form.addRow("CRF", slider_row)
-            common.ToolTip(
-                slider,
-                "Constant Rate Factor: lower values mean higher quality and larger files. 0 is lossless; 51 is the lowest quality.",
-            )
-
-            preset = QComboBox()
-            preset.addItems(self.PRESETS)
-            preset.currentTextChanged.connect(self._value(codec, "preset").set)
-            form.addRow("Preset", preset)
-            common.ToolTip(preset, "Slower presets trade encoding time for better compression. The default is medium.")
-
-            tune = QComboBox()
-            tune.addItems(self.TUNES[codec])
-            tune.currentTextChanged.connect(self._value(codec, "tune").set)
-            form.addRow("Tune", tune)
-
-            self.codec_options[codec] = group
-            self.crf_sliders[codec] = slider
-            self.preset_boxes[codec] = preset
-            self.tune_boxes[codec] = tune
-            video_encoder_layout.addWidget(group)
 
         layout.addStretch(1)
         self.sync_controls()
@@ -157,26 +110,31 @@ class InOut(QWidget):
         button.clicked.connect(callback)
         return button
 
-    def _select_encoder(self, encoder: str) -> None:
-        self._value("general", "selected_encoder_video").set(encoder)
+    def _toggle_force_reencoding_enabled(self, enabled: bool) -> None:
+        self.processing_settings.video.force_reencoding = enabled
+
+    def _toggle_normalize_audio_enabled(self, enabled: bool) -> None:
+        self.processing_settings.audio.normalize = enabled
+
+    def _select_encoder(self, text: str) -> None:
+        encoder = encoders.VideoEncoderEnum(text)
+        # self.processing_settings.video.encoder = encoder
         self.update_codec_frames()
 
     def update_codec_frames(self) -> None:
-        selected = self.gui_vars.settings["general"]["selected_encoder_video"]["var"].get()
-        for codec, group in self.codec_options.items():
-            group.setVisible(codec == selected)
+        pass
+        # selected = self.processing_settings.video.encoder
+        # for codec, group in self.codec_options.items():
+        #     group.setVisible(codec == selected)
 
     def sync_controls(self) -> None:
-        path = self.gui_vars.settings["general"]["file"]["var"].get()
+        path = self.processing_settings.file
         self.file_label.setText(str(path) if path else "Double-click or drop a video file here")
-        self.normalize_audio.setChecked(self.gui_vars.settings["general"]["normalize_audio"]["var"].get())
-        self.force_reencoding.setChecked(self.gui_vars.settings["general"]["force_reencoding_video"]["var"].get())
-        encoder = self.gui_vars.settings["general"]["selected_encoder_video"]["var"].get()
-        self.encoder.setCurrentText(encoder)
-        for codec in self.CODECS_VIDEO:
-            self.crf_sliders[codec].setValue(self.gui_vars.settings[codec]["crf"]["var"].get())
-            self.preset_boxes[codec].setCurrentText(self.gui_vars.settings[codec]["preset"]["var"].get())
-            self.tune_boxes[codec].setCurrentText(self.gui_vars.settings[codec]["tune"]["var"].get())
+        self.normalize_audio.setChecked(self.processing_settings.audio.normalize)
+        self.force_reencoding.setChecked(self.processing_settings.video.force_reencoding)
+        encoder = self.processing_settings.video.encoder
+        self.encoder.setCurrentText(encoder.title)
+        # TODO: codec specific values are not updated visually
         self.update_codec_frames()
 
     def set_file_dialogue(self) -> None:
@@ -184,22 +142,23 @@ class InOut(QWidget):
         if path:
             self.set_file(path)
 
-    def set_file(self, path: str) -> None:
+    def set_file(self, path: str | Path) -> None:
+        if isinstance(path, str):
+            path = Path(path).resolve()
+        if not path.is_file():
+            QMessageBox.critical(self, "Unable to locate file", "Somehow, the path you provided does not point to a file. Try again.")
+
         try:
             video = media_info.get_video_info(path)
         except (OSError, subprocess.SubprocessError, ValueError, KeyError, IndexError) as error:
-            from PySide6.QtWidgets import QMessageBox
-
             QMessageBox.critical(self, "Unable to read video", str(error))
             return
 
         self.controller._reset_to_defaults()
         self.controller.max_volume = video.max_volume
-        self.gui_vars.settings["general"]["file"]["var"].set(path)
+        self.processing_settings.file = path
         duration = video.duration
         if duration.hh is None or duration.mm is None or duration.ss is None or duration.ms is None:
-            from PySide6.QtWidgets import QMessageBox
-
             QMessageBox.critical(self, "Unable to read video", "The video duration could not be determined.")
             return
         for key, value in (

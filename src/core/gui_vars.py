@@ -1,7 +1,8 @@
-from typing import Any, TypedDict
+lazy from pathlib import Path
 
+lazy from .encoders import Libx264, Libx265, VideoEncoder
 lazy from pydantic import BaseModel, Field
-
+lazy from typing import TypedDict
 lazy from core import filters
 
 
@@ -17,7 +18,7 @@ class CropSettings(BaseModel):
     original_left_top_y: int = 0
 
 
-class TrimSettings(BaseModel):  # TODO(TheTimebreaker): swap over to a proper timecode object
+class TrimSettings(BaseModel):
     enabled: bool = True
     hh_start: int = 0
     mm_start: int = 0
@@ -37,55 +38,27 @@ class CurrentFileSettings(BaseModel):
     crop: CropSettings = Field(default_factory=CropSettings)
     trim: TrimSettings = Field(default_factory=TrimSettings)
 
+    additional_filters: list[filters.GeneralFilterSettings] = []
+
     def reset_to_defaults(self) -> None:
         defaults = type(self)()
         for field in type(self).model_fields:
             setattr(self, field, getattr(defaults, field))
 
 
-class Value:
-    def __init__(self, value: str | int | bool) -> None:
-        self._value: Any = value
-
-    def get(self) -> Any:
-        return self._value
-
-    def set(self, value: Any) -> None:
-        self._value = value
+class AudioProcessingSettings(BaseModel):  # TODO(TheTimebreaker): add normalize value and scale as settings, encoders
+    normalize: bool = True
 
 
-class DefaultVarDict(TypedDict):
-    default: str | int | bool
-    var: Value
+class VideoProcessingSettings(BaseModel):
+    force_reencoding: bool = False
+    encoder: VideoEncoder = Field(default_factory=Libx265)
 
 
-class GuiVars:
-    settings: dict[str, dict[str, DefaultVarDict]]
+class ProcessingSettings(BaseModel):
+    file: Path | None = None
+    audio: AudioProcessingSettings = Field(default_factory=AudioProcessingSettings)
+    video: VideoProcessingSettings = Field(default_factory=VideoProcessingSettings)
 
-    def __init__(self) -> None:
-        self.settings = {
-            "general": {
-                "file": {"default": "Double click here or Drag & drop file ...", "var": Value("")},
-                "normalize_audio": {"default": True, "var": Value(True)},
-                "force_reencoding_video": {"default": False, "var": Value(False)},
-                "selected_encoder_video": {"default": "libx265", "var": Value("libx265")},
-            },
-            "videofilters": {"selected": {"default": "", "var": Value("")}},
-            "libx264": {
-                "crf": {"default": 23, "var": Value(23)},
-                "preset": {"default": "medium", "var": Value("medium")},
-                "tune": {"default": "DEFAULT", "var": Value("DEFAULT")},
-            },
-            "libx265": {
-                "crf": {"default": 28, "var": Value(28)},
-                "preset": {"default": "medium", "var": Value("medium")},
-                "tune": {"default": "DEFAULT", "var": Value("DEFAULT")},
-            },
-        }
-        self.video_filter_args: list[tuple[filters.FiltersLiteral, dict[str, str]]] = []
 
-    def reset_settings_to_default(self) -> None:
-        for section in self.settings.values():
-            for option in section.values():
-                option["var"].set(option["default"])
-        self.video_filter_args = []
+# "Double click here or Drag & drop file ..."

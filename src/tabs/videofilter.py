@@ -132,9 +132,9 @@ class VideofilterArgsDialog(QDialog):
 
 
 class Videofilter(QWidget):
-    def __init__(self, parent: GUI, state: gui_vars.GuiVars, current_file_settings: gui_vars.CurrentFileSettings) -> None:
+    def __init__(self, parent: GUI, processing_settings: gui_vars.ProcessingSettings, current_file_settings: gui_vars.CurrentFileSettings) -> None:
         super().__init__()
-        self.gui_vars = state
+        self.processing_settings = processing_settings
         self.current_file_settings = current_file_settings
         self.controller = parent
         self._build_ui()
@@ -172,7 +172,7 @@ class Videofilter(QWidget):
         self.update_videofilter_preview()
 
     def swap_videofilter_args(self, index_a: int, index_b: int) -> None:
-        common.swap_list_indices(self.gui_vars.video_filter_args, index_a, index_b)
+        common.swap_list_indices(self.current_file_settings.additional_filters, index_a, index_b)
         self.update_videofilter_preview()
 
     def update_videofilter_preview(self) -> None:
@@ -182,7 +182,7 @@ class Videofilter(QWidget):
             if widget is not None:
                 widget.deleteLater()
 
-        for index, (filter_name, entry) in enumerate(self.gui_vars.video_filter_args):
+        for index, (filter_name, entry) in enumerate(self.current_file_settings.additional_filters):
             row = QWidget()
             row_layout = QHBoxLayout(row)
             row_layout.setContentsMargins(0, 2, 0, 2)
@@ -190,7 +190,7 @@ class Videofilter(QWidget):
             up.setEnabled(index > 0)
             up.clicked.connect(lambda _checked=False, i=index: self.swap_videofilter_args(i, i - 1))
             down = QPushButton("↓")
-            down.setEnabled(index < len(self.gui_vars.video_filter_args) - 1)
+            down.setEnabled(index < len(self.current_file_settings.additional_filters) - 1)
             down.clicked.connect(lambda _checked=False, i=index: self.swap_videofilter_args(i, i + 1))
             row_layout.addWidget(up)
             row_layout.addWidget(down)
@@ -223,20 +223,24 @@ class Videofilter(QWidget):
             return
         args = dict(dialog.args)
         if replace_index is None:
-            self.gui_vars.video_filter_args.append((selected_filter, args))
+            pass  # TODO
+            # self.gui_vars.video_filter_args.append((selected_filter, args))
         else:
-            self.gui_vars.video_filter_args[replace_index] = (selected_filter, args)
+            pass  # TODO
+            # self.gui_vars.video_filter_args[replace_index] = (selected_filter, args)
         self.update_videofilter_preview()
 
     def removevideofilter(self, filter_to_remove: filters.FiltersLiteral, args_to_remove: dict[str, str]) -> None:
         try:
-            self.gui_vars.video_filter_args.remove((filter_to_remove, args_to_remove))
+            pass  # TODO
+            # self.gui_vars.video_filter_args.remove((filter_to_remove, args_to_remove))
         except ValueError:
             return
         self.update_videofilter_preview()
 
     def editvideofilter_dialog(self, filter_to_edit: filters.FiltersLiteral, args_to_edit: dict[str, str]) -> None:
-        for index, (filter_name, args) in enumerate(self.gui_vars.video_filter_args):
-            if filter_name == filter_to_edit and args == args_to_edit:
-                self.addvideofilter_dialog(args_to_edit, replace_index=index, filter=filter_to_edit)
-                return
+        pass  # TODO
+        # for index, (filter_name, args) in enumerate(self.gui_vars.video_filter_args):
+        #     if filter_name == filter_to_edit and args == args_to_edit:
+        #         self.addvideofilter_dialog(args_to_edit, replace_index=index, filter=filter_to_edit)
+        #         return
