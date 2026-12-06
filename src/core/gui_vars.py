@@ -1,6 +1,6 @@
 lazy from pathlib import Path
 
-lazy from .encoders import Libx264, Libx265, VideoEncoder
+lazy from .encoders import Libx264, Libx265, VideoEncoder, VideoEncoderEnum
 lazy from pydantic import BaseModel, Field
 lazy from typing import TypedDict
 lazy from core import filters
@@ -50,9 +50,15 @@ class AudioProcessingSettings(BaseModel):  # TODO(TheTimebreaker): add normalize
     normalize: bool = True
 
 
+class EncoderSettings(BaseModel):
+    libx264: Libx264 = Field(default_factory=Libx264)
+    libx265: Libx265 = Field(default_factory=Libx265)
+
+
 class VideoProcessingSettings(BaseModel):
     force_reencoding: bool = False
-    encoder: VideoEncoder = Field(default_factory=Libx265)
+    selected_encoder: VideoEncoderEnum = VideoEncoderEnum.LIBX265
+    encoder_settings: EncoderSettings = Field(default_factory=EncoderSettings)
 
 
 class ProcessingSettings(BaseModel):

@@ -15,6 +15,7 @@ lazy from PySide6.QtWidgets import (
     QFormLayout,
     QFrame,
     QGroupBox,
+    QStackedWidget,
     QHBoxLayout,
     QLabel,
     QMessageBox,
@@ -24,7 +25,7 @@ lazy from PySide6.QtWidgets import (
     QWidget,
 )
 
-lazy from core import common, encoders, gui_vars, media_info
+lazy from core import common, encoders, gui_vars, media_info, encoders_gui
 
 if TYPE_CHECKING:
     from main import GUI
@@ -47,6 +48,11 @@ class InOut(QWidget):
         self.controller = parent
         self.processing_settings = processing_settings
         self.current_file_settings = current_file_settings
+
+        self.video_encoder_widgets: dict[encoders.VideoEncoderEnum, encoders_gui.EncoderGUI | type[encoders_gui.EncoderGUI]] = {
+            encoders.VideoEncoderEnum.LIBX264: encoders_gui.Libx264GUI,
+            encoders.VideoEncoderEnum.LIBX265: encoders_gui.Libx265GUI,
+        }
         self._build_ui()
 
     def _build_ui(self) -> None:
@@ -99,6 +105,8 @@ class InOut(QWidget):
         self.encoder.currentTextChanged.connect(self._select_encoder)
         video_encoder_form.addRow("Codec", self.encoder)
         video_encoder_layout.addWidget(video_encoder_settings)
+        self.video_encoder_stack = QStackedWidget()
+        video_encoder_layout.addWidget(self.video_encoder_stack)
         layout.addWidget(self.video_encoder_group)
 
         layout.addStretch(1)
@@ -118,23 +126,24 @@ class InOut(QWidget):
 
     def _select_encoder(self, text: str) -> None:
         encoder = encoders.VideoEncoderEnum(text)
-        # self.processing_settings.video.encoder = encoder
+        self.processing_settings.video.selected_encoder = encoder
         self.update_codec_frames()
 
     def update_codec_frames(self) -> None:
-        pass
-        # selected = self.processing_settings.video.encoder
-        # for codec, group in self.codec_options.items():
-        #     group.setVisible(codec == selected)
+        selected = self.processing_settings.video.selected_encoder
+        widget = self.video_encoder_widgets[selected]
+        if isinstance(widget, type):
+            widget = widget(processing_settings=self.processing_settings)
+            self.video_encoder_widgets[selected] = widget
+            self.video_encoder_stack.addWidget(widget)
+        self.video_encoder_stack.setCurrentWidget(widget)
 
     def sync_controls(self) -> None:
         path = self.processing_settings.file
         self.file_label.setText(str(path) if path else "Double-click or drop a video file here")
         self.normalize_audio.setChecked(self.processing_settings.audio.normalize)
         self.force_reencoding.setChecked(self.processing_settings.video.force_reencoding)
-        encoder = self.processing_settings.video.encoder
-        self.encoder.setCurrentText(encoder.title)
-        # TODO: codec specific values are not updated visually
+        self.encoder.setCurrentText(self.processing_settings.video.selected_encoder)
         self.update_codec_frames()
 
     def set_file_dialogue(self) -> None:

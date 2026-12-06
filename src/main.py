@@ -128,7 +128,8 @@ class GUI(QMainWindow):
         preset = video_encoder_settings.preset
         args.extend(["-preset", str(preset)])
         tune = video_encoder_settings.tune
-        args.extend(["-tune", str(tune)])
+        if not tune == encoders.Libx264Tune.DEFAULT:
+            args.extend(["-tune", str(tune)])
         return args
 
     def get_encoder_args_video_libx265(self, video_encoder_settings: encoders.Libx265) -> list[str]:
@@ -138,17 +139,17 @@ class GUI(QMainWindow):
         preset = video_encoder_settings.preset
         args.extend(["-preset", str(preset)])
         tune = video_encoder_settings.tune
-        args.extend(["-tune", str(tune)])
-
+        if not tune == encoders.Libx265Tune.DEFAULT:
+            args.extend(["-tune", str(tune)])
         return args
 
     def get_encoder_args_video(self) -> list[str]:
-        video_encoder_settings = self.processing_settings.video.encoder
-        if isinstance(video_encoder_settings, encoders.Libx264):
-            return self.get_encoder_args_video_libx264(video_encoder_settings)
-        elif isinstance(video_encoder_settings, encoders.Libx265):
-            return self.get_encoder_args_video_libx265(video_encoder_settings)
-        raise NotImplementedError(f"Encoder {video_encoder_settings} is not implemented.")
+        selected_encoder = self.processing_settings.video.selected_encoder
+        if selected_encoder == encoders.VideoEncoderEnum.LIBX264:
+            return self.get_encoder_args_video_libx264(self.processing_settings.video.encoder_settings.libx264)
+        elif selected_encoder == encoders.VideoEncoderEnum.LIBX265:
+            return self.get_encoder_args_video_libx265(self.processing_settings.video.encoder_settings.libx265)
+        raise NotImplementedError(f"Encoder {selected_encoder} is not implemented.")
 
     def get_video_filter_args(self) -> list[str]:
         # entry_strs: list[str] = []  # ruff: noqa: ERA001 #TODO
