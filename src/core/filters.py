@@ -1,58 +1,18 @@
 from enum import StrEnum
-from typing import Literal, NotRequired, TypedDict, cast
+from typing import Literal
+
+from pydantic import BaseModel, ConfigDict
+
+lazy from core.common import create_temp_file, ffmpeg_drawtext_escape
 
 
-class Filter(StrEnum):
+class Filter(StrEnum):  # The values HAVE to follow the official ffmpeg filter names; so that these can be used in the CLI directly!
     DRAWTEXT = "drawtext"
     PAD = "pad"
     FPS = "fps"
 
 
-class FilterSettings(TypedDict):
-    enable: NotRequired[str]
-
-
-# TODO: explanation of these args, better sortin
-class Drawtext(FilterSettings):
-    fontfile: str
-    text: str
-    x: NotRequired[int]
-    y: NotRequired[int]
-    fontsize: NotRequired[int]
-    fontcolor: NotRequired[str]
-    box: NotRequired[bool]
-    boxborderw: NotRequired[str]
-    boxw: NotRequired[int]
-    boxh: NotRequired[int]
-    boxcolor: NotRequired[str]
-    line_spacing: NotRequired[int]
-    text_align: NotRequired[Literal["T", "M", "B", "L", "C", "R"]]
-    y_align: NotRequired[Literal["text", "baseline", "font"]]
-    borderw: NotRequired[int]
-    bordercolor: NotRequired[str]
-    shadowcolor: NotRequired[str]
-    shadowx: NotRequired[int]
-    shadowy: NotRequired[int]
-
-
-class Pad(FilterSettings):
-    width: NotRequired[str]
-    height: NotRequired[str]
-    color: NotRequired[str]
-    x: NotRequired[int]
-    y: NotRequired[int]
-
-
-class Fps(FilterSettings):
-    fps: NotRequired[int]
-
-
-class Filters(TypedDict):
-    drawtext: Drawtext
-    pad: Pad
-
-
-def filtermap(filter: Filter) -> type[FilterSettings]:
+def map_filterenum_to_class(filter: Filter) -> type[FilterSettings]:
     match filter:
         case Filter.DRAWTEXT:
             return Drawtext
@@ -60,10 +20,86 @@ def filtermap(filter: Filter) -> type[FilterSettings]:
             return Pad
         case Filter.FPS:
             return Fps
+    raise NotImplementedError
+
+
+def map_filterclass_to_enum(filtercls: FilterSettings) -> Filter:
+    if isinstance(filtercls, Drawtext):
+        return Filter.DRAWTEXT
+    elif isinstance(filtercls, Pad):
+        return Filter.PAD
+    elif isinstance(filtercls, Fps):
+        return Filter.FPS
+    raise NotImplementedError
+
+
+class FilterSettings(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    def get_self_name(self) -> str:
+        return map_filterclass_to_enum(self)
+
+    def get_filter_args_str(self) -> str:
+        entry_args: list[str] = []
+        for arg_name, arg_val in self.dict().items():
+            if arg_val is not None:
+                entry_args.append(f"{arg_name}='{arg_val}'")
+
+        return f"{self.get_self_name()}={':'.join(entry_args)}"
+
+
+# TODO: explanation of these args, better sortin
+class Drawtext(FilterSettings):
+    fontfile: str
+    text: str
+    x: int | None = None
+    y: int | None = None
+    fontsize: int | None = None
+    fontcolor: str | None = None
+    box: bool | None = None
+    boxborderw: str | None = None
+    boxw: int | None = None
+    boxh: int | None = None
+    boxcolor: str | None = None
+    line_spacing: int | None = None
+    text_align: Literal["T", "M", "B", "L", "C", "R"] | None = None
+    y_align: Literal["text", "baseline", "font"] | None = None
+    borderw: int | None = None
+    bordercolor: str | None = None
+    shadowcolor: str | None = None
+    shadowx: int | None = None
+    shadowy: int | None = None
+
+    def get_filter_args_str(self) -> str:
+        entry_args: list[str] = []
+        for arg_name, arg_val in self.model_dump().items():
+            if arg_val is not None:
+                if arg_name == "fontfile":
+                    entry_args.append(f"{arg_name}='{ffmpeg_drawtext_escape(arg_val)}'")
+                elif arg_name == "text":
+                    path = create_temp_file()
+                    path.write_text(arg_val.replace("\\n", "\n"), encoding="utf-8", newline="\n")
+                    entry_args.append(f"textfile='{ffmpeg_drawtext_escape(str(path))}'")
+                else:
+                    entry_args.append(f"{arg_name}='{arg_val}'")
+
+        return f"{self.get_self_name()}={':'.join(entry_args)}"
+
+
+class Pad(FilterSettings):
+    width: int | None = None
+    height: int | None = None
+    color: str | None = None
+    x: int | None = None
+    y: int | None = None
+
+
+class Fps(FilterSettings):
+    fps: int | None = None
 
 
 def filter_arguments(filter: Filter) -> tuple[list[str], list[str]]:
-    schema = filtermap(filter)
-    required = cast(frozenset[str], schema.__required_keys__)  # type: ignore[attr-defined]
-    optional = cast(frozenset[str], schema.__optional_keys__)  # type: ignore[attr-defined]
+    schema = map_filterenum_to_class(filter)
+    required = [name for name, field in schema.model_fields.items() if field.is_required()]
+    optional = [name for name, field in schema.model_fields.items() if not field.is_required()]
     return list(required), list(optional)

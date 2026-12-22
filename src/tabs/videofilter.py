@@ -1,7 +1,9 @@
 from __future__ import annotations
 
-from typing import TYPE_CHECKING, cast
+from typing import TYPE_CHECKING
 
+lazy from pydantic import ValidationError
+lazy from pydantic_core import ErrorDetails
 lazy from PySide6.QtCore import Qt
 lazy from PySide6.QtWidgets import (
     QComboBox,
@@ -29,43 +31,35 @@ class VideofilterArgsDialog(QDialog):
     def __init__(
         self,
         parent: QWidget,
-        required_args: list[str] | None = None,
-        optional_args: list[str] | None = None,
-        prefilled_args: dict[str, str] | None = None,
+        filter_settings: type[filters.FilterSettings] | filters.FilterSettings,
     ) -> None:
         super().__init__(parent)
         self.setWindowTitle("Add FFmpeg Filter Arguments")
         self.setMinimumWidth(560)
-        self.required_args = required_args or []
-        self.optional_args = optional_args or []
-        self.values = list((prefilled_args or {}).items()) or [("", "")]
-        self.args: list[tuple[str, str]] = []
+
+        self.args: dict[str, str | int | None]
+        if isinstance(filter_settings, filters.FilterSettings):
+            self.filter_settings = type(filter_settings)
+            self.args = filter_settings.dict().copy()
+        else:
+            self.filter_settings = filter_settings
+            self.args = {key: None for key in self.filter_settings.model_fields.keys()}
 
         layout = QVBoxLayout(self)
         self.rows_layout = QGridLayout()
         self.rows_layout.addWidget(QLabel("Argument"), 0, 0)
         self.rows_layout.addWidget(QLabel("Value"), 0, 1)
-        self.rows_layout.addWidget(QLabel(""), 0, 2)
         layout.addLayout(self.rows_layout)
 
-        add_button = QPushButton("Add row")
-        add_button.clicked.connect(self.add_row)
-        layout.addWidget(add_button, alignment=Qt.AlignmentFlag.AlignLeft)
+        self.valid_label = QLabel()
+        layout.addWidget(self.valid_label)
+
         buttons = QDialogButtonBox(QDialogButtonBox.StandardButton.Ok | QDialogButtonBox.StandardButton.Cancel)
         buttons.accepted.connect(self.on_ok)
         buttons.rejected.connect(self.reject)
         layout.addWidget(buttons)
         self.refresh_table()
-
-    def add_row(self) -> None:
-        self.values.append(("", ""))
-        self.refresh_table()
-
-    def remove_row(self, index: int) -> None:
-        self.values.pop(index)
-        if not self.values:
-            self.values.append(("", ""))
-        self.refresh_table()
+        self.update_valid_label()
 
     def refresh_table(self) -> None:
         while self.rows_layout.count() > 3:
@@ -74,61 +68,85 @@ class VideofilterArgsDialog(QDialog):
             if widget is not None:
                 widget.deleteLater()
 
-        options = self.required_args + self.optional_args
-        for index, (arg, value) in enumerate(self.values, start=1):
-            arg_box = QComboBox()
-            arg_box.setEditable(True)
-            arg_box.addItems(options)
-            arg_box.setCurrentText(arg)
-            arg_box.currentTextChanged.connect(lambda text, row=index - 1: self._argument_changed(row, text))
+        for index, (arg, value) in enumerate(self.args.items(), start=1):
+            arg_box = QLabel(text=arg)
+            if isinstance(value, int):  # LATER
+                value = str(value)
+            value_box = QLineEdit(text=value)
+            value_box.textChanged.connect(lambda text, arg=arg: self._value_changed(arg, text))
             self.rows_layout.addWidget(arg_box, index, 0)
+            self.rows_layout.addWidget(value_box, index, 1)
 
-            value_row = QWidget()
-            value_layout = QHBoxLayout(value_row)
-            value_layout.setContentsMargins(0, 0, 0, 0)
-            value_edit = QLineEdit(value)
-            value_layout.addWidget(value_edit, 1)
-            self.values[index - 1] = (arg, value)
-            value_edit.textChanged.connect(lambda text, row=index - 1: self._value_changed(row, text))
-            if arg == "fontfile":
-                browse = QPushButton("Browse…")
-                browse.clicked.connect(lambda _checked=False, edit=value_edit: self._browse_font(edit))
-                value_layout.addWidget(browse)
-            self.rows_layout.addWidget(value_row, index, 1)
-            remove = QPushButton("Remove")
-            remove.clicked.connect(lambda _checked=False, row=index - 1: self.remove_row(row))
-            self.rows_layout.addWidget(remove, index, 2)
+        # if arg == "fontfile": #LATER
+        #     browse = QPushButton("Browse…")
+        #     browse.clicked.connect(lambda _checked=False, edit=value_box: self._browse_font(edit))
+        #     value_layout.addWidget(browse)
+        # self.rows_layout.addWidget(value_row, index, 1)
+        # remove = QPushButton("Remove")
+        # remove.clicked.connect(lambda _checked=False, row=index - 1: self.remove_row(row))
+        # self.rows_layout.addWidget(remove, index, 2)
 
-    def _argument_changed(self, row: int, text: str) -> None:
-        _, value = self.values[row]
-        self.values[row] = (text, value)
-        if text == "fontfile":
-            item = self.rows_layout.itemAtPosition(row + 1, 1)
-            edit = item.widget() if item is not None else None
-            if edit is not None:
-                line_edit = edit.findChild(QLineEdit)
-                if line_edit is not None:
-                    self._browse_font(line_edit)
+    def _value_changed(self, arg: str, text: str) -> None:
+        if text.strip():
+            self.args[arg] = text
+        else:
+            self.args[arg] = None
+        self.update_valid_label()
 
-    def _value_changed(self, row: int, text: str) -> None:
-        arg, _ = self.values[row]
-        self.values[row] = (arg, text)
+    # @staticmethod
+    # def _browse_font(edit: QLineEdit) -> None:
+    #     path = select_font_path(edit)
+    #     if path:
+    #         edit.setText(str(path))
 
-    @staticmethod
-    def _browse_font(edit: QLineEdit) -> None:
-        path = select_font_path(edit)
-        if path:
-            edit.setText(str(path))
+    def get_incorrect_fields(self) -> list[ErrorDetails]:
+        try:
+            self.filter_settings(**self.args)
+            return []
+        except ValidationError as error:
+            return error.errors()
+
+    def get_missing_required_fields(self) -> list[str]:
+        required_args = []
+        for arg, field in self.filter_settings.model_fields.items():
+            if field.is_required():
+                required_args.append(arg)
+
+        miss = [arg for arg in required_args if not self.args[arg]]
+        return miss
+
+    def update_valid_label(self) -> None:
+        incorrect_fields = self.get_incorrect_fields()
+        missing_fields = self.get_missing_required_fields()
+        is_valid = incorrect_fields == [] and missing_fields == []
+        if is_valid:
+            self.valid_label.setText("The current values are valid for this filter.")
+        else:
+            msgs = self._valid_label_error_text(incorrect_fields, missing_fields)
+            self.valid_label.setText(f"The current values are <b>NOT</b> valid for this filter: <br>{"<br>".join(msgs)} ")
+
+    def _valid_label_error_text(self, incorrect_fields: list[ErrorDetails], missing_fields: list[str]) -> list[str]:
+        msgs = []
+        for missing_field in missing_fields:
+            msgs.append(f"Field '{missing_field}' is required.")
+        for incorrect_field in incorrect_fields:
+            location = incorrect_field.get("loc", [])[0]
+            if location in missing_fields:
+                continue
+            msg = incorrect_field.get("msg", "Unable to retrieve error message.")
+            msgs.append(f"{location} - {msg}")
+        return msgs
 
     def on_ok(self) -> None:
-        args = [(arg.strip(), value) for arg, value in self.values if arg.strip()]
-        present = {arg for arg, _ in args}
-        missing = [arg for arg in self.required_args if arg not in present]
-        if missing:
-            QMessageBox.critical(self, "Missing Required Arguments", f"Missing required arguments:\n\n{', '.join(missing)}")
+        incorrect_fields = self.get_incorrect_fields()
+        missing_fields = self.get_missing_required_fields()
+        is_valid = incorrect_fields == [] and missing_fields == []
+        if is_valid:
+            self.accept()
             return
-        self.args = args
-        self.accept()
+        msgs = self._valid_label_error_text(incorrect_fields, missing_fields)
+        QMessageBox.critical(self, "Argument issues", f"The current values are <b>NOT</b> valid for this filter: <br>{"<br>".join(msgs)} ")
+        return
 
 
 class VideofilterTab(QWidget):
@@ -182,7 +200,10 @@ class VideofilterTab(QWidget):
             if widget is not None:
                 widget.deleteLater()
 
-        for index, (filter_name, entry) in enumerate(self.current_file_settings.additional_filters):
+        for index, filter_instance in enumerate(self.current_file_settings.additional_filters):
+            filter_name = filters.map_filterclass_to_enum(filter_instance)
+            filter_args = str({key: value for key, value in filter_instance.dict().items() if value})
+
             row = QWidget()
             row_layout = QHBoxLayout(row)
             row_layout.setContentsMargins(0, 2, 0, 2)
@@ -195,52 +216,51 @@ class VideofilterTab(QWidget):
             row_layout.addWidget(up)
             row_layout.addWidget(down)
             row_layout.addWidget(QLabel(filter_name))
-            args_label = QLabel(str(entry))
+            args_label = QLabel(filter_args)
             args_label.setWordWrap(True)
             row_layout.addWidget(args_label, 1)
             edit = QPushButton("Edit")
-            edit.clicked.connect(lambda _checked=False, f=filter_name, e=entry: self.editvideofilter_dialog(f, e))
+            edit.clicked.connect(lambda _checked=False, f=filter_instance: self.editvideofilter_dialog(f))
             remove = QPushButton("Remove")
-            remove.clicked.connect(lambda _checked=False, f=filter_name, e=entry: self.removevideofilter(f, e))
+            remove.clicked.connect(lambda _checked=False, f=filter_instance: self.removevideofilter(f))
             row_layout.addWidget(edit)
             row_layout.addWidget(remove)
             self.filter_layout.addWidget(row)
 
     def addvideofilter_dialog(
         self,
-        prefilled_args: dict[str, str] | None = None,
+        *,
         replace_index: int | None = None,
-        filter: filters.Filter | None = None,
+        filter_instance: filters.FilterSettings | None = None,
     ) -> None:
-        selected = filter or self.filter_box.currentText()
-        if selected not in filters.Filter:
-            QMessageBox.critical(self, "Unknown filter", "Select one of the supported filters first.")
-            return
-        selected_filter = cast(filters.Filter, selected)
-        required, optional = filters.filter_arguments(selected_filter)
-        dialog = VideofilterArgsDialog(self, required, optional, prefilled_args)
+        if filter_instance:
+            selected_filter_object = type(filter_instance)
+        else:
+            selected: filters.Filter = self.filter_box.currentText()
+            if selected not in filters.Filter:
+                QMessageBox.critical(self, "Unknown filter", "Select one of the supported filters first.")
+                return
+            selected_filter_object = filters.map_filterenum_to_class(selected)
+
+        dialog = VideofilterArgsDialog(self, filter_instance or selected_filter_object)
         if dialog.exec() != QDialog.DialogCode.Accepted:
             return
-        args = dict(dialog.args)
+        selected_filter_instance = selected_filter_object(**dialog.args)
         if replace_index is None:
-            pass  # TODO
-            # self.gui_vars.video_filter_args.append((selected_filter, args))
+            self.current_file_settings.additional_filters.append(selected_filter_instance)
         else:
-            pass  # TODO
-            # self.gui_vars.video_filter_args[replace_index] = (selected_filter, args)
+            self.current_file_settings.additional_filters[replace_index] = selected_filter_instance
         self.update_videofilter_preview()
 
-    def removevideofilter(self, filter_to_remove: filters.FiltersLiteral, args_to_remove: dict[str, str]) -> None:
+    def removevideofilter(self, filter_to_remove: filters.FilterSettings) -> None:
         try:
-            pass  # TODO
-            # self.gui_vars.video_filter_args.remove((filter_to_remove, args_to_remove))
+            self.current_file_settings.additional_filters.remove(filter_to_remove)
         except ValueError:
             return
         self.update_videofilter_preview()
 
-    def editvideofilter_dialog(self, filter_to_edit: filters.FiltersLiteral, args_to_edit: dict[str, str]) -> None:
-        pass  # TODO
-        # for index, (filter_name, args) in enumerate(self.gui_vars.video_filter_args):
-        #     if filter_name == filter_to_edit and args == args_to_edit:
-        #         self.addvideofilter_dialog(args_to_edit, replace_index=index, filter=filter_to_edit)
-        #         return
+    def editvideofilter_dialog(self, filter_to_edit: filters.FilterSettings) -> None:
+        for index, filter_at_index in enumerate(self.current_file_settings.additional_filters):
+            if filter_at_index == filter_to_edit:
+                self.addvideofilter_dialog(replace_index=index, filter_instance=filter_to_edit)
+                return

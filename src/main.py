@@ -33,10 +33,6 @@ def printable_command(cmd: list[str]) -> str:
     return shlex.join(cmd)
 
 
-def ffmpeg_drawtext_escape(text: str) -> str:
-    return text.replace("\\", "\\\\").replace(":", "\\:").replace("%", "%%").replace("'", "\\'")
-
-
 class GUI(QMainWindow):
     def __init__(self, processing_settings: gui_vars.ProcessingSettings, current_file_settings: gui_vars.CurrentFileSettings) -> None:
         super().__init__()
@@ -152,26 +148,16 @@ class GUI(QMainWindow):
         raise NotImplementedError(f"Encoder {selected_encoder} is not implemented.")
 
     def get_video_filter_args(self) -> list[str]:
-        # entry_strs: list[str] = []  # ruff: noqa: ERA001 #TODO
-        # for filter_name, individual_call in self.gui_vars.video_filter_args:
-        #     entry_args: list[str] = []
-        #     for arg_name, arg_val in individual_call.items():
-        #         if filter_name == "drawtext" and arg_name == "text":
-        #             path = Path(f"text_{uuid.uuid4()}.tmp.txt").resolve()
-        #             self.cleanup_files.append(path)
-        #             path.write_text(arg_val.replace("\\n", "\n"), encoding="utf-8", newline="\n")
-        #             entry_args.append(f"textfile='{ffmpeg_drawtext_escape(str(path))}'")
-        #         else:
-        #             entry_args.append(f"{arg_name}='{ffmpeg_drawtext_escape(arg_val)}'")
-        #     entry_strs.append(f"{filter_name}={':'.join(entry_args)}")
-        # return entry_strs
-        return []
+        entry_strs: list[str] = []
+        for filter_instance in self.current_file_settings.additional_filters:
+            entry_strs.append(filter_instance.get_filter_args_str())
+        return entry_strs
 
     def process(self) -> None:
         file = self.processing_settings.file
         if not file:
             QMessageBox.critical(self, "No file selected", "You haven't selected a file to convert.")
-            return
+            # return
 
         timestamps = self.get_timestamps()
         if timestamps is False:

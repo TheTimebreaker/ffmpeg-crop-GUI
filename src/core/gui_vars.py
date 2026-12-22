@@ -2,7 +2,6 @@ lazy from pathlib import Path
 
 lazy from .encoders import Libx264, Libx265, VideoEncoder, VideoEncoderEnum
 lazy from pydantic import BaseModel, Field
-lazy from typing import TypedDict
 lazy from core import filters
 
 
@@ -38,7 +37,7 @@ class CurrentFileSettings(BaseModel):
     crop: CropSettings = Field(default_factory=CropSettings)
     trim: TrimSettings = Field(default_factory=TrimSettings)
 
-    additional_filters: list[filters.FilterSettings] = []
+    additional_filters: list[filters.FilterSettings] = Field(default_factory=list)
 
     def reset_to_defaults(self) -> None:
         defaults = type(self)()
