@@ -3,7 +3,7 @@ from typing import Literal
 
 from pydantic import BaseModel, ConfigDict
 
-lazy from core.common import create_temp_file, ffmpeg_drawtext_escape
+lazy from ffmpeg_crop_gui.core.common import create_temp_file, ffmpeg_drawtext_escape
 
 
 class Filter(StrEnum):  # The values HAVE to follow the official ffmpeg filter names; so that these can be used in the CLI directly!

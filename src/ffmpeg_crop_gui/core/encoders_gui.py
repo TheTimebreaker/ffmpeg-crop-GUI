@@ -11,7 +11,7 @@ lazy from PySide6.QtWidgets import (
     QWidget,
 )
 
-lazy from . import common, encoders, gui_vars
+lazy from ffmpeg_crop_gui.core import common, encoders, gui_vars
 
 
 class EncoderGUI(QWidget):

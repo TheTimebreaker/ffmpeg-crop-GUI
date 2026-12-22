@@ -15,20 +15,20 @@ lazy from PySide6.QtWidgets import (
     QFormLayout,
     QFrame,
     QGroupBox,
-    QStackedWidget,
     QHBoxLayout,
     QLabel,
     QMessageBox,
     QPushButton,
-    QSlider,
+    QStackedWidget,
     QVBoxLayout,
     QWidget,
 )
 
-lazy from core import common, encoders, gui_vars, media_info, encoders_gui
+from ffmpeg_crop_gui.core import common, encoders, encoders_gui, gui_vars
+lazy from ffmpeg_crop_gui.core import media_info
 
 if TYPE_CHECKING:
-    from main import GUI
+    from src.ffmpeg_crop_gui.main import GUI
 
 
 class DoubleClickLabel(QLabel):

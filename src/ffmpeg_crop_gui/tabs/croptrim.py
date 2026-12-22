@@ -4,7 +4,8 @@ from typing import TYPE_CHECKING
 
 lazy from PySide6.QtWidgets import QFormLayout, QGroupBox, QHBoxLayout, QLabel, QSpinBox, QVBoxLayout, QWidget
 
-lazy from core import common, gui_vars
+from ffmpeg_crop_gui.core import common
+lazy from ffmpeg_crop_gui.core import gui_vars
 
 if TYPE_CHECKING:
     from main import GUI

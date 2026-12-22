@@ -2,7 +2,7 @@ lazy from pathlib import Path
 
 lazy from .encoders import Libx264, Libx265, VideoEncoder, VideoEncoderEnum
 lazy from pydantic import BaseModel, Field
-lazy from core import filters
+lazy from ffmpeg_crop_gui.core import filters
 
 
 class CropSettings(BaseModel):

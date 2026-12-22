@@ -18,8 +18,10 @@ lazy from PySide6.QtWidgets import (
 )
 lazy from send2trash import send2trash
 
-lazy from core import encoders, gui_vars, media_info
-lazy from tabs import croptrim, inout, videofilter
+from ffmpeg_crop_gui.core import encoders, gui_vars
+from ffmpeg_crop_gui.tabs import croptrim, inout
+lazy from ffmpeg_crop_gui.core import media_info
+lazy from ffmpeg_crop_gui.tabs import videofilter
 
 # TODO: dont reset encoder settings
 # TODO: add reset encoder settings button

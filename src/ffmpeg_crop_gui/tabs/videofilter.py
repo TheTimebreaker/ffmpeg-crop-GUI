@@ -20,11 +20,12 @@ lazy from PySide6.QtWidgets import (
     QWidget,
 )
 
-lazy from core import common, filters, gui_vars
-lazy from core.fontselector import select_font_path
+from ffmpeg_crop_gui.core import common, filters
+lazy from ffmpeg_crop_gui.core import gui_vars
+lazy from ffmpeg_crop_gui.core.fontselector import select_font_path
 
 if TYPE_CHECKING:
-    from main import GUI
+    from src.ffmpeg_crop_gui.main import GUI
 
 
 class VideofilterArgsDialog(QDialog):
