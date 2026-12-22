@@ -1,7 +1,7 @@
-from enum import StrEnum
-from typing import Literal
+lazy from enum import StrEnum
+lazy from typing import Literal
 
-from pydantic import BaseModel, ConfigDict
+lazy from pydantic import BaseModel, ConfigDict
 
 lazy from ffmpeg_crop_gui.core.common import create_temp_file, ffmpeg_drawtext_escape
 

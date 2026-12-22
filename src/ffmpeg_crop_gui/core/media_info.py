@@ -1,4 +1,4 @@
-lazy import datetime
+lazy import datetime  # noqa: ICN001
 lazy import json
 lazy import logging
 lazy import re

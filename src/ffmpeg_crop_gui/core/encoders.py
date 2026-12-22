@@ -1,7 +1,6 @@
 lazy from enum import StrEnum
 
 lazy from pydantic import BaseModel, Field
-lazy from typing import override
 
 
 class VideoEncoderEnum(StrEnum):
@@ -14,7 +13,7 @@ VideoEncoderMap: dict[VideoEncoderEnum, VideoEncoder] = {}
 
 class VideoEncoder(BaseModel):
     @property
-    def title(self) -> str:  # type: ignore
+    def title(self) -> str:
         raise NotImplementedError
 
 

@@ -8,7 +8,7 @@ from ffmpeg_crop_gui.core import common
 lazy from ffmpeg_crop_gui.core import gui_vars
 
 if TYPE_CHECKING:
-    from main import GUI
+    from ffmpeg_crop_gui.main import GUI
 
 
 class CropTrim(QWidget):

@@ -5,7 +5,6 @@ lazy from collections.abc import Callable
 lazy from pathlib import Path
 lazy from typing import TYPE_CHECKING, override
 
-lazy from pydantic_gui_settings_editor.gui import SettingsForm
 lazy from PySide6.QtCore import Qt
 lazy from PySide6.QtGui import QMouseEvent
 lazy from PySide6.QtWidgets import (

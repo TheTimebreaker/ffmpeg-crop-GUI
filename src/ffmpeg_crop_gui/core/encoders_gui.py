@@ -86,7 +86,6 @@ psnr - ignore this as it is only used for codec development
 ssim - ignore this as it is only used for codec development """,
         )
         self._layout.addWidget(group)
-        # TODO(TheTimebreaker): tune tooltip
 
 
 class Libx265GUI(EncoderGUI):
@@ -152,4 +151,3 @@ psnr - ignore this as it is only used for codec development
 ssim - ignore this as it is only used for codec development """,
         )
         self._layout.addWidget(group)
-        # TODO(TheTimebreaker): tune tooltip

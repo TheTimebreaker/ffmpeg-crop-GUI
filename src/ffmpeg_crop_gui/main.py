@@ -42,7 +42,6 @@ class GUI(QMainWindow):
         self.setMinimumSize(800, 480)
         self.resize(920, 600)
         self.setAcceptDrops(True)
-        self.cleanup_files: list[Path] = []
         self.processing_settings = processing_settings
         self.current_file_settings = current_file_settings
         self.max_volume = 0.0
@@ -159,7 +158,7 @@ class GUI(QMainWindow):
         file = self.processing_settings.file
         if not file:
             QMessageBox.critical(self, "No file selected", "You haven't selected a file to convert.")
-            # return
+            return
 
         timestamps = self.get_timestamps()
         if timestamps is False:
@@ -228,21 +227,12 @@ class GUI(QMainWindow):
             QMessageBox.critical(self, "FFmpeg failed", f"FFmpeg exited with code {result.returncode}.")
 
 
-def cleanup(gui: GUI) -> None:
-    for path in gui.cleanup_files:
-        try:
-            send2trash(path)
-        except OSError as error:
-            print(f"Could not remove temporary file {path}: {error}")
-
-
 def main() -> int:
     app = QApplication(sys.argv)
     app.setApplicationName("FFmpeg Crop GUI")
     processing_settings = gui_vars.ProcessingSettings()
     current_file_settings = gui_vars.CurrentFileSettings()
     gui = GUI(processing_settings, current_file_settings)
-    atexit.register(cleanup, gui)
     gui.show()
     return app.exec()
 
