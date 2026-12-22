@@ -1,15 +1,19 @@
+from enum import StrEnum
 from typing import Literal, NotRequired, TypedDict, cast
 
-SUPPORTED_FILTERS = ("drawtext", "pad", "fps")
-FiltersLiteral = Literal["drawtext", "pad", "fps"]
+
+class Filter(StrEnum):
+    DRAWTEXT = "drawtext"
+    PAD = "pad"
+    FPS = "fps"
 
 
-class GeneralFilterSettings(TypedDict):
+class FilterSettings(TypedDict):
     enable: NotRequired[str]
 
 
 # TODO: explanation of these args, better sortin
-class Drawtext(GeneralFilterSettings):
+class Drawtext(FilterSettings):
     fontfile: str
     text: str
     x: NotRequired[int]
@@ -31,7 +35,7 @@ class Drawtext(GeneralFilterSettings):
     shadowy: NotRequired[int]
 
 
-class Pad(GeneralFilterSettings):
+class Pad(FilterSettings):
     width: NotRequired[str]
     height: NotRequired[str]
     color: NotRequired[str]
@@ -39,7 +43,7 @@ class Pad(GeneralFilterSettings):
     y: NotRequired[int]
 
 
-class Fps(GeneralFilterSettings):
+class Fps(FilterSettings):
     fps: NotRequired[int]
 
 
@@ -48,17 +52,17 @@ class Filters(TypedDict):
     pad: Pad
 
 
-def filtermap(filter: FiltersLiteral) -> type[GeneralFilterSettings]:
+def filtermap(filter: Filter) -> type[FilterSettings]:
     match filter:
-        case "drawtext":
+        case Filter.DRAWTEXT:
             return Drawtext
-        case "pad":
+        case Filter.PAD:
             return Pad
-        case "fps":
+        case Filter.FPS:
             return Fps
 
 
-def filter_arguments(filter: FiltersLiteral) -> tuple[list[str], list[str]]:
+def filter_arguments(filter: Filter) -> tuple[list[str], list[str]]:
     schema = filtermap(filter)
     required = cast(frozenset[str], schema.__required_keys__)  # type: ignore[attr-defined]
     optional = cast(frozenset[str], schema.__optional_keys__)  # type: ignore[attr-defined]

@@ -38,7 +38,7 @@ class CurrentFileSettings(BaseModel):
     crop: CropSettings = Field(default_factory=CropSettings)
     trim: TrimSettings = Field(default_factory=TrimSettings)
 
-    additional_filters: list[filters.GeneralFilterSettings] = []
+    additional_filters: list[filters.FilterSettings] = []
 
     def reset_to_defaults(self) -> None:
         defaults = type(self)()

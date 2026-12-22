@@ -146,7 +146,7 @@ class VideofilterTab(QWidget):
         controls.addWidget(QLabel("Video filter"))
         self.filter_box = QComboBox()
         self.filter_box.setEditable(True)
-        self.filter_box.addItems(filters.SUPPORTED_FILTERS)
+        self.filter_box.addItems(list(filters.Filter))
         self.filter_box.setCurrentText("")
         controls.addWidget(self.filter_box, 1)
         self.add_button = QPushButton("Add selected filter")
@@ -171,11 +171,11 @@ class VideofilterTab(QWidget):
         layout.addWidget(self.filter_scroll, 1)
         self.update_videofilter_preview()
 
-    def swap_videofilter_args(self, index_a: int, index_b: int) -> None:
+    def swap_videofilter_args(self, index_a: int, index_b: int) -> None:  # LATER
         common.swap_list_indices(self.current_file_settings.additional_filters, index_a, index_b)
         self.update_videofilter_preview()
 
-    def update_videofilter_preview(self) -> None:
+    def update_videofilter_preview(self) -> None:  # LATER
         while self.filter_layout.count():
             item = self.filter_layout.takeAt(0)
             widget = item.widget() if item is not None else None
@@ -210,13 +210,13 @@ class VideofilterTab(QWidget):
         self,
         prefilled_args: dict[str, str] | None = None,
         replace_index: int | None = None,
-        filter: filters.FiltersLiteral | None = None,
+        filter: filters.Filter | None = None,
     ) -> None:
         selected = filter or self.filter_box.currentText()
-        if selected not in filters.SUPPORTED_FILTERS:
+        if selected not in filters.Filter:
             QMessageBox.critical(self, "Unknown filter", "Select one of the supported filters first.")
             return
-        selected_filter = cast(filters.FiltersLiteral, selected)
+        selected_filter = cast(filters.Filter, selected)
         required, optional = filters.filter_arguments(selected_filter)
         dialog = VideofilterArgsDialog(self, required, optional, prefilled_args)
         if dialog.exec() != QDialog.DialogCode.Accepted:
