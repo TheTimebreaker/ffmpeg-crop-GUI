@@ -131,7 +131,7 @@ class VideofilterArgsDialog(QDialog):
         self.accept()
 
 
-class Videofilter(QWidget):
+class VideofilterTab(QWidget):
     def __init__(self, parent: GUI, processing_settings: gui_vars.ProcessingSettings, current_file_settings: gui_vars.CurrentFileSettings) -> None:
         super().__init__()
         self.processing_settings = processing_settings

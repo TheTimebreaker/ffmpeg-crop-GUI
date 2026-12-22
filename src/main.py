@@ -57,7 +57,7 @@ class GUI(QMainWindow):
         self.notebook = QTabWidget()
         self.inout = inout.InOut(self, self.processing_settings, self.current_file_settings)
         self.tab_crop = croptrim.CropTrim(self, self.processing_settings, self.current_file_settings)
-        self.tab_videofilter = videofilter.Videofilter(self, self.processing_settings, self.current_file_settings)
+        self.tab_videofilter = videofilter.VideofilterTab(self, self.processing_settings, self.current_file_settings)
         self.notebook.addTab(self.inout, "Input / Output")
         self.notebook.addTab(self.tab_crop, "Crop / Trim")
         self.notebook.addTab(self.tab_videofilter, "Video Filters")
@@ -238,8 +238,6 @@ class GUI(QMainWindow):
             return
         if result.returncode:
             QMessageBox.critical(self, "FFmpeg failed", f"FFmpeg exited with code {result.returncode}.")
-        else:
-            QMessageBox.information(self, "Processing complete", f"Output saved to:\n{output_file}")
 
 
 def cleanup(gui: GUI) -> None:
