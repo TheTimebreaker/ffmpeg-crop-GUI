@@ -95,6 +95,7 @@ wheels = [
 name = "ffmpeg-crop-gui"
 source = { virtual = "." }
 dependencies = [
+    { name = "fontsearch" },
     { name = "pydantic" },
     { name = "pyside6" },
     { name = "send2trash" },
@@ -114,6 +115,7 @@ dev = [
 
 [package.metadata]
 requires-dist = [
+    { name = "fontsearch", specifier = ">=1.1.1" },
     { name = "pydantic", specifier = ">=2.14.4" },
     { name = "pyside6", specifier = ">=6.10.0" },
     { name = "send2trash", specifier = "~=2.1.0" },
@@ -127,6 +129,15 @@ dev = [
     { name = "mypy", specifier = ">=2.4.1" },
     { name = "ruff", specifier = ">=0.17.4" },
     { name = "types-send2trash", specifier = ">=2.2.0.20261114" },
+]
+
+[[package]]
+name = "fontsearch"
+version = "1.1.1"
+source = { registry = "https://pypi.org/simple" }
+sdist = { url = "https://files.pythonhosted.org/packages/83/87/1c11d5e5665a13068b76f4855bb4347add0d780d09dcc3a079799bc1bb6c/fontsearch-1.1.1.tar.gz", hash = "sha256:9493a224f5d518bc5f4d7bed4512a8f1cff4a1c9e69a3e6b98f6c7f41310d276", size = 59383, upload-time = "2025-12-24T22:33:15.779Z" }
+wheels = [
+    { url = "https://files.pythonhosted.org/packages/0a/8d/b6b869418eaddc3012496f0be8c10a698e975eaf951009f489f1ab43bb8e/fontsearch-1.1.1-py3-none-any.whl", hash = "sha256:76cc8feafc87abb73f56b44b6b57e9d54f82b0d61382d4ce9283df438aca450b", size = 57389, upload-time = "2025-12-24T22:33:14.393Z" },
 ]
 
 [[package]]
