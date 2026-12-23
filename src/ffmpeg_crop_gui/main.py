@@ -1,8 +1,6 @@
-lazy import atexit
 lazy import shlex
 lazy import subprocess
 lazy import sys
-lazy from pathlib import Path
 lazy from typing import Literal, override
 
 lazy from PySide6.QtCore import QMimeData
@@ -16,14 +14,12 @@ lazy from PySide6.QtWidgets import (
     QVBoxLayout,
     QWidget,
 )
-lazy from send2trash import send2trash
 
 from ffmpeg_crop_gui.core import encoders, gui_vars
 from ffmpeg_crop_gui.tabs import croptrim, inout
 lazy from ffmpeg_crop_gui.core import media_info
 lazy from ffmpeg_crop_gui.tabs import videofilter
 
-# TODO: dont reset encoder settings
 # TODO: add reset encoder settings button
 # TODO: audio encoder
 # TODO: progress bar
