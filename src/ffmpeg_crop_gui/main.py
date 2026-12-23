@@ -3,12 +3,13 @@ lazy import subprocess
 lazy import sys
 lazy from typing import Literal, override
 
-lazy from PySide6.QtCore import QMimeData
+lazy from PySide6.QtCore import QMimeData, QProcess, Qt
 lazy from PySide6.QtGui import QDragEnterEvent, QDropEvent
 lazy from PySide6.QtWidgets import (
     QApplication,
     QMainWindow,
     QMessageBox,
+    QProgressBar,
     QPushButton,
     QTabWidget,
     QVBoxLayout,
@@ -19,8 +20,6 @@ from ffmpeg_crop_gui.core import encoders, gui_vars
 from ffmpeg_crop_gui.tabs import croptrim, inout
 lazy from ffmpeg_crop_gui.core import media_info
 lazy from ffmpeg_crop_gui.tabs import videofilter
-
-# TODO: progress bar
 
 
 def printable_command(cmd: list[str]) -> str:
@@ -39,7 +38,13 @@ class GUI(QMainWindow):
         self.processing_settings = processing_settings
         self.current_file_settings = current_file_settings
         self.max_volume = 0.0
+        self._progress_duration_seconds = 0.0
+        self._progress_output_buffer = ""
         self._build_ui()
+        self.ffmpeg_process = QProcess(self)
+        self.ffmpeg_process.readyReadStandardOutput.connect(self._read_ffmpeg_progress)
+        self.ffmpeg_process.finished.connect(self._ffmpeg_finished)
+        self.ffmpeg_process.errorOccurred.connect(self._ffmpeg_error)
 
     def _build_ui(self) -> None:
         central = QWidget()
@@ -53,6 +58,13 @@ class GUI(QMainWindow):
         self.notebook.addTab(self.tab_crop, "Crop / Trim")
         self.notebook.addTab(self.tab_videofilter, "Video Filters")
         layout.addWidget(self.notebook, 1)
+
+        self.progress_bar = QProgressBar()
+        self.progress_bar.setRange(0, 100)
+        self.progress_bar.setFormat("Processing: %p%")
+        self.progress_bar.setAlignment(Qt.AlignmentFlag.AlignCenter)
+        self.progress_bar.hide()
+        layout.addWidget(self.progress_bar)
 
         self.process_button = QPushButton("Process")
         self.process_button.clicked.connect(self.process)
@@ -148,6 +160,60 @@ class GUI(QMainWindow):
             entry_strs.append(filter_instance.get_filter_args_str())
         return entry_strs
 
+    @staticmethod
+    def _timestamp_seconds(timestamp: media_info.Timestamp) -> float | None:
+        if timestamp.hh is None or timestamp.mm is None or timestamp.ss is None or timestamp.ms is None:
+            return None
+        return timestamp.hh * 3600 + timestamp.mm * 60 + timestamp.ss + timestamp.ms / 1000
+
+    def _read_ffmpeg_progress(self) -> None:
+        output = memoryview(self.ffmpeg_process.readAllStandardOutput().data()).tobytes()
+        self._progress_output_buffer += output.decode("ascii", errors="replace")
+        lines = self._progress_output_buffer.splitlines(keepends=True)
+        self._progress_output_buffer = ""
+        if lines and not lines[-1].endswith(("\n", "\r")):
+            self._progress_output_buffer = lines.pop()
+        for line in lines:
+            self._update_progress_from_line(line.strip())
+
+    def _update_progress_from_line(self, line: str) -> None:
+        key, separator, value = line.partition("=")
+        if not separator or key != "out_time":
+            return
+        try:
+            hours, minutes, seconds = value.split(":")
+            elapsed_seconds = int(hours) * 3600 + int(minutes) * 60 + float(seconds)
+        except ValueError:
+            return
+        if self._progress_duration_seconds <= 0:
+            return
+        progress = round(elapsed_seconds / self._progress_duration_seconds * 100)
+        self.progress_bar.setValue(max(self.progress_bar.value(), min(progress, 100)))
+
+    def _set_progress_result(self, success: bool) -> None:
+        text, color = ("Completed", "#2e8b57") if success else ("Failed", "#c0392b")
+        self.progress_bar.setFormat(text)
+        self.progress_bar.setValue(100)
+        self.progress_bar.setStyleSheet(f"QProgressBar {{ color: white; }} QProgressBar::chunk {{ background-color: {color}; }}")
+
+    def _ffmpeg_finished(self, exit_code: int, exit_status: QProcess.ExitStatus) -> None:
+        self._read_ffmpeg_progress()
+        if self._progress_output_buffer:
+            self._update_progress_from_line(self._progress_output_buffer.strip())
+            self._progress_output_buffer = ""
+        self.process_button.setEnabled(True)
+        if exit_status != QProcess.ExitStatus.NormalExit or exit_code:
+            self._set_progress_result(False)
+            QMessageBox.critical(self, "FFmpeg failed", f"FFmpeg exited with code {exit_code}.")
+            return
+        self._set_progress_result(True)
+
+    def _ffmpeg_error(self, error: QProcess.ProcessError) -> None:
+        if error == QProcess.ProcessError.FailedToStart:
+            self.process_button.setEnabled(True)
+            self._set_progress_result(False)
+            QMessageBox.critical(self, "FFmpeg could not start", self.ffmpeg_process.errorString())
+
     def process(self) -> None:
         file = self.processing_settings.file
         if not file:
@@ -203,22 +269,26 @@ class GUI(QMainWindow):
         if audio_copy:
             cmd.extend(["-c:a", "copy"])
         output_file = file.with_stem(file.stem + "-cropped")
+        cmd.extend(["-progress", "pipe:1", "-nostats"])
         cmd.append(str(output_file))
 
         print("=" * 20)
         print(self.processing_settings)
         print(self.current_file_settings)
         print(printable_command(cmd))
-        try:
-            if sys.platform == "win32":
-                result = subprocess.run(cmd, creationflags=subprocess.CREATE_NO_WINDOW, check=False)
-            else:
-                result = subprocess.run(cmd, check=False)
-        except OSError as error:
-            QMessageBox.critical(self, "FFmpeg could not start", str(error))
+        start_seconds = self._timestamp_seconds(timestamp_start)
+        end_seconds = self._timestamp_seconds(timestamp_end)
+        if start_seconds is None or end_seconds is None:
+            QMessageBox.critical(self, "Invalid timestamps", "Timestamp values must be valid numbers.")
             return
-        if result.returncode:
-            QMessageBox.critical(self, "FFmpeg failed", f"FFmpeg exited with code {result.returncode}.")
+        self._progress_duration_seconds = end_seconds - start_seconds
+        self._progress_output_buffer = ""
+        self.progress_bar.setValue(0)
+        self.progress_bar.setFormat("Processing: %p%")
+        self.progress_bar.setStyleSheet("")
+        self.progress_bar.show()
+        self.process_button.setEnabled(False)
+        self.ffmpeg_process.start(cmd[0], cmd[1:])
 
 
 def main() -> int:
