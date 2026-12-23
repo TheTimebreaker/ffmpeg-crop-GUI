@@ -23,7 +23,7 @@ Features include:
 * Compile it yourself
     * Download the repository (by using `git clone`)
     * Open the repository directory in your terminal (the repo directory is where the directory `/src` and the file `Makefile` are)
-    * Install dependencies with uv: `uv sync --build`
+    * Install dependencies with uv: `uv sync --group build`
     * Run the application with `uv run python src/main.py`
     * Run either `make build` if you have make installed or `pyinstaller ffmpeg_crop_gui.spec`
     * The compiled executable should appear under `/dist`
