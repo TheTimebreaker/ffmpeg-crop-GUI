@@ -27,7 +27,7 @@ from ffmpeg_crop_gui.core import common, encoders, encoders_gui, gui_vars
 lazy from ffmpeg_crop_gui.core import media_info
 
 if TYPE_CHECKING:
-    from src.ffmpeg_crop_gui.main import GUI
+    from ffmpeg_crop_gui.main import GUI
 
 
 class DoubleClickLabel(QLabel):

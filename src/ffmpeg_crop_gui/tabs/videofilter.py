@@ -25,7 +25,7 @@ lazy from ffmpeg_crop_gui.core import gui_vars
 lazy from ffmpeg_crop_gui.core.fontselector import select_font_path
 
 if TYPE_CHECKING:
-    from src.ffmpeg_crop_gui.main import GUI
+    from ffmpeg_crop_gui.main import GUI
 
 
 class VideofilterArgsDialog(QDialog):
@@ -69,6 +69,7 @@ class VideofilterArgsDialog(QDialog):
             if widget is not None:
                 widget.deleteLater()
 
+        value_box: QWidget
         for index, (arg, value) in enumerate(self.args.items(), start=1):
             arg_box = QLabel(text=arg)
             if isinstance(value, int):  # LATER
@@ -233,7 +234,7 @@ class VideofilterTab(QWidget):
         if filter_instance:
             selected_filter_object = type(filter_instance)
         else:
-            selected: filters.Filter = self.filter_box.currentText()
+            selected: filters.Filter = filters.Filter(self.filter_box.currentText())
             if selected not in filters.Filter:
                 QMessageBox.critical(self, "Unknown filter", "Select one of the supported filters first.")
                 return
