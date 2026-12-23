@@ -262,7 +262,8 @@ class GUI(QMainWindow):
             cmd.extend(["-filter:v", ",".join(video_filters)])
 
         if self.processing_settings.audio.normalize:
-            cmd.extend(["-filter:a", f"volume={-1 * self.max_volume - 1}dB"])
+            target_value = self.processing_settings.audio.normalize_value_dbfs
+            cmd.extend(["-filter:a", f"volume={-1 * self.max_volume + target_value}dB"])
             audio_copy = False
 
         cmd.extend(self.get_encoder_args_video() if not video_copy else ["-c:v", "copy"])

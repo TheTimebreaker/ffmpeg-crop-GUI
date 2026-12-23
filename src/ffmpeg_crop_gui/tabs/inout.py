@@ -10,6 +10,7 @@ lazy from PySide6.QtGui import QMouseEvent
 lazy from PySide6.QtWidgets import (
     QCheckBox,
     QComboBox,
+    QDoubleSpinBox,
     QFileDialog,
     QFormLayout,
     QFrame,
@@ -77,9 +78,24 @@ class InOut(QWidget):
 
         audio_encoder_group = QGroupBox("Audio encoder")
         audio_encoder_layout = QFormLayout(audio_encoder_group)
-        self.normalize_audio = QCheckBox("Automatically normalize audio to -1.0 dB")
+        self.normalize_audio = QCheckBox("Automatically normalize audio")
         self.normalize_audio.toggled.connect(self._toggle_normalize_audio_enabled)
         audio_encoder_layout.addRow("", self.normalize_audio)
+
+        normalue_value_wrapper = QHBoxLayout(audio_encoder_group)
+        normalue_value_label = QLabel("Normalize to this value (n dBFS)")
+        normalue_value_wrapper.addWidget(normalue_value_label)
+        self.normalize_value = QDoubleSpinBox(
+            decimals=1,
+            maximum=0,
+            minimum=-100,
+            singleStep=0.1,
+            value=self.processing_settings.audio.normalize_value_dbfs,
+        )
+        self.normalize_value.valueChanged.connect(lambda value: self._update_audio_normalize_value(value))
+        normalue_value_wrapper.addWidget(self.normalize_value, 1)
+        audio_encoder_layout.addRow("", normalue_value_wrapper)
+
         layout.addWidget(audio_encoder_group)
 
         separator = QFrame()
@@ -122,6 +138,10 @@ class InOut(QWidget):
 
     def _toggle_normalize_audio_enabled(self, enabled: bool) -> None:
         self.processing_settings.audio.normalize = enabled
+
+    def _update_audio_normalize_value(self, value: float) -> None:
+        value_rounded = round(value, 1)
+        self.processing_settings.audio.normalize_value_dbfs = value_rounded
 
     def _select_encoder(self, text: str) -> None:
         encoder = encoders.VideoEncoderEnum(text)

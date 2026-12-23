@@ -47,8 +47,10 @@ class CurrentFileSettings(BaseModel):
             setattr(self, field, getattr(defaults, field))
 
 
-class AudioProcessingSettings(BaseModel):  # TODO(TheTimebreaker): add normalize value and scale as settings, encoders
+class AudioProcessingSettings(BaseModel):
     normalize: bool = True
+    normalize_value_dbfs: float = -1.0
+    """Target dBFS value for normalization. Is Always a negative float or Zero."""
 
 
 class EncoderSettings(BaseModel):
