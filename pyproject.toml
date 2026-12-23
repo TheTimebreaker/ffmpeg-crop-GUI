@@ -15,7 +15,7 @@ dependencies = [
 [dependency-groups]
 dev = [
     "black>=26.10.1",
-    "jactionlint>=2.5.0",
+    "jactionlint>=2.7.0",
     "mypy>=2.4.1",
     "ruff>=0.17.4",
     "types-send2trash>=2.2.0.20261114",
@@ -63,21 +63,11 @@ select = [
   "RUF", #Ruff specifics
 ]
 extend-select = ["N815", "N816"]
-
 ignore = [
   "ANN401", #allow type:Any
   "TD003", #Missing issue link for this TODOs
   "TD002", #Missing author in TODO
 ]
-
-[tool.pylint."MASTER"]
-disable = ["all"]
-enable = [
-  "W1203", #fstring in logging
-  "C0103", #invalid name
-]
-ignore-paths = [".venv"]
-
 
 [tool.black]
 line-length = 150
