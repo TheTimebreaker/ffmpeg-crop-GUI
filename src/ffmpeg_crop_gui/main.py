@@ -20,8 +20,6 @@ from ffmpeg_crop_gui.tabs import croptrim, inout
 lazy from ffmpeg_crop_gui.core import media_info
 lazy from ffmpeg_crop_gui.tabs import videofilter
 
-# TODO: add reset encoder settings button
-# TODO: audio encoder
 # TODO: progress bar
 
 
