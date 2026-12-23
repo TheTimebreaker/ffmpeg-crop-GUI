@@ -73,19 +73,16 @@ class VideofilterArgsDialog(QDialog):
             arg_box = QLabel(text=arg)
             if isinstance(value, int):  # LATER
                 value = str(value)
-            value_box = QLineEdit(text=value)
-            value_box.textChanged.connect(lambda text, arg=arg: self._value_changed(arg, text))
+
+            if arg == "fontfile":
+                value_box = QPushButton("Choose font...")
+                value_box.clicked.connect(lambda _checked, arg=arg, value_box=value_box: self._browse_font(arg, value_box))
+            else:
+                value_box = QLineEdit(text=value)
+                value_box.textChanged.connect(lambda text, arg=arg: self._value_changed(arg, text))
+
             self.rows_layout.addWidget(arg_box, index, 0)
             self.rows_layout.addWidget(value_box, index, 1)
-
-        # if arg == "fontfile": #LATER
-        #     browse = QPushButton("Browse…")
-        #     browse.clicked.connect(lambda _checked=False, edit=value_box: self._browse_font(edit))
-        #     value_layout.addWidget(browse)
-        # self.rows_layout.addWidget(value_row, index, 1)
-        # remove = QPushButton("Remove")
-        # remove.clicked.connect(lambda _checked=False, row=index - 1: self.remove_row(row))
-        # self.rows_layout.addWidget(remove, index, 2)
 
     def _value_changed(self, arg: str, text: str) -> None:
         if text.strip():
@@ -94,11 +91,11 @@ class VideofilterArgsDialog(QDialog):
             self.args[arg] = None
         self.update_valid_label()
 
-    # @staticmethod
-    # def _browse_font(edit: QLineEdit) -> None:
-    #     path = select_font_path(edit)
-    #     if path:
-    #         edit.setText(str(path))
+    def _browse_font(self, arg: str, button: QPushButton) -> None:
+        path = select_font_path(self)
+        if path:
+            button.setText(str(path))
+            self._value_changed(arg, str(path))
 
     def get_incorrect_fields(self) -> list[ErrorDetails]:
         try:
