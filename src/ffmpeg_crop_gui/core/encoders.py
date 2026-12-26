@@ -88,7 +88,7 @@ class Libx264Tune(StrEnum):
         }[self]
 
 
-class Libx264(VideoEncoder):  # TODO(TheTimebreaker): two pass mode?
+class Libx264(VideoEncoder):
     crf: int = Field(default=23, ge=0, le=51)
     preset: Libx264265Presets = Libx264265Presets.MEDIUM
     tune: Libx264Tune = Libx264Tune.DEFAULT
@@ -128,7 +128,7 @@ class Libx265Tune(StrEnum):
         }[self]
 
 
-class Libx265(VideoEncoder):  # TODO(TheTimebreaker): other modes
+class Libx265(VideoEncoder):
     crf: int = Field(default=28, ge=0, le=51)
     preset: Libx264265Presets = Libx264265Presets.MEDIUM
     tune: Libx265Tune = Libx265Tune.DEFAULT

@@ -48,7 +48,6 @@ class FilterSettings(BaseModel):
         return f"{self.get_self_name()}={':'.join(entry_args)}"
 
 
-# TODO: explanation of these args, better sortin
 class Drawtext(FilterSettings):
     fontfile: str
     text: str
