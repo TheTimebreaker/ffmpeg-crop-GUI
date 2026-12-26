@@ -1,0 +1,29 @@
+lazy import atexit
+lazy import tempfile
+lazy from pathlib import Path
+lazy from typing import Any
+
+lazy from PySide6.QtWidgets import QWidget
+
+
+class ToolTip:
+    def __init__(self, widget: QWidget, text: str) -> None:
+        widget.setToolTip(text)
+
+
+def swap_list_indices(original_list: list[Any], index_a: int, index_b: int) -> list[Any]:
+    original_list[index_a], original_list[index_b] = original_list[index_b], original_list[index_a]
+    return original_list
+
+
+def create_temp_file() -> Path:
+    f = tempfile.NamedTemporaryFile(delete=False)
+    path = Path(f.name)
+    f.close()
+
+    atexit.register(path.unlink, True)
+    return path
+
+
+def ffmpeg_drawtext_escape(text: str) -> str:
+    return text.replace("\\", "\\\\").replace(":", "\\:").replace("%", "%%").replace("'", "\\'")

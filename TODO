@@ -1,0 +1,5 @@
+libx264 # TODO(TheTimebreaker): two pass mode?
+libx265   # TODO(TheTimebreaker): other modes
+
+Filters: # TODO: explanation of these args, better sortin
+    General: better documentation

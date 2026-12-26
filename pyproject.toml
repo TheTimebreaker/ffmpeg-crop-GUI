@@ -4,20 +4,24 @@ dynamic=["version"]
 description="A GUI application for ffmpeg"
 authors=[{name="TheTimebreaker"}]
 readme="README.md"
-requires-python=">=3.14"
+requires-python=">=3.15"
 dependencies = [
   "Send2Trash~=2.1.0",
-  "fonttools~=4.61.1",
-  "tkinterdnd2~=0.4.3",
+  "PySide6>=6.10.0",
+  "pydantic>=2.14.4",
+  "fontsearch>=1.1.1",
 ]
 
-[project.optional-dependencies]
-test = [
-    "black~=26.5.1",
-    "mypy~=2.1.0",
-    "ruff~=0.15.17",
-    "types-Send2Trash~=2.1.0",
-    "pyinstaller",
+[dependency-groups]
+dev = [
+    "black>=26.10.1",
+    "jactionlint>=2.5.0",
+    "mypy>=2.4.1",
+    "ruff>=0.17.4",
+    "types-send2trash>=2.2.0.20261114",
+]
+build = [
+  "pyinstaller>=6.22.3",
 ]
 
 [tool.setuptools.package-data]
@@ -26,7 +30,7 @@ duplicate-image-finder = ["py.typed"]
 
 [tool.ruff]
 line-length = 150
-target-version = "py314"
+target-version = "py315"
 
 exclude = [
   ".venv",
@@ -77,10 +81,10 @@ ignore-paths = [".venv"]
 
 [tool.black]
 line-length = 150
-target-version = ["py314"]
+target-version = ["py315"]
 
 [tool.mypy]
-python_version = "3.14"
+python_version = "3.15"
 disallow_untyped_defs = true
 disallow_incomplete_defs = true
 disallow_any_generics = true
@@ -101,7 +105,6 @@ module = [
   "ffmpeg",
   "psd_tools",
   "plyer",
-  "tkinterdnd2",
   "ciso8601"
 ]
 ignore_missing_imports = true
