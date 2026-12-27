@@ -72,7 +72,7 @@ class VideofilterArgsDialog(QDialog):
         value_box: QWidget
         for index, (arg, value) in enumerate(self.args.items(), start=1):
             arg_box = QLabel(text=arg)
-            if isinstance(value, int):  # LATER
+            if isinstance(value, int):
                 value = str(value)
 
             if arg == "fontfile":
@@ -82,6 +82,10 @@ class VideofilterArgsDialog(QDialog):
                 value_box = QLineEdit(text=value)
                 value_box.textChanged.connect(lambda text, arg=arg: self._value_changed(arg, text))
 
+            arg_documentation = self.filter_settings.model_fields[arg].description
+            if arg_documentation:
+                common.ToolTip(arg_box, arg_documentation)
+                common.ToolTip(value_box, arg_documentation)
             self.rows_layout.addWidget(arg_box, index, 0)
             self.rows_layout.addWidget(value_box, index, 1)
 

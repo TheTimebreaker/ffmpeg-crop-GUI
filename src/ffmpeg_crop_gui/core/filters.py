@@ -1,7 +1,7 @@
 lazy from enum import StrEnum
 lazy from typing import Literal
 
-lazy from pydantic import BaseModel, ConfigDict
+lazy from pydantic import BaseModel, ConfigDict, Field
 
 lazy from ffmpeg_crop_gui.core.common import create_temp_file, ffmpeg_drawtext_escape
 
@@ -49,25 +49,27 @@ class FilterSettings(BaseModel):
 
 
 class Drawtext(FilterSettings):
-    fontfile: str
-    text: str
-    x: int | None = None
-    y: int | None = None
-    fontsize: int | None = None
-    fontcolor: str | None = None
-    box: bool | None = None
-    boxborderw: str | None = None
-    boxw: int | None = None
-    boxh: int | None = None
-    boxcolor: str | None = None
-    line_spacing: int | None = None
-    text_align: Literal["T", "M", "B", "L", "C", "R"] | None = None
-    y_align: Literal["text", "baseline", "font"] | None = None
-    borderw: int | None = None
-    bordercolor: str | None = None
-    shadowcolor: str | None = None
-    shadowx: int | None = None
-    shadowy: int | None = None
+    fontfile: str = Field(description="Path to the font file used for the text.")
+    text: str = Field(description="Text that will be drawn onto the video. Use ' \n' for line breaks.")
+    x: int | None = Field(default=None, description="Sets x offset at which text will be drawn into the video. Defaults to '0'.")
+    y: int | None = Field(default=None, description="Sets y offset at which text will be drawn into the video. Defaults to '0'.")
+    fontsize: int | None = Field(default=None)
+    fontcolor: str | None = Field(default=None)
+    box: bool | None = Field(
+        default=None, description="Choose whether or not to draw a box around the text using the 'boxcolor'. Defaults to 'disabled'."
+    )
+    boxborderw: str | None = Field(default=None)
+    boxw: int | None = Field(default=None)
+    boxh: int | None = Field(default=None)
+    boxcolor: str | None = Field(default=None)
+    line_spacing: int | None = Field(default=None)
+    text_align: Literal["T", "M", "B", "L", "C", "R"] | None = Field(default=None)
+    y_align: Literal["text", "baseline", "font"] | None = Field(default=None)
+    borderw: int | None = Field(default=None)
+    bordercolor: str | None = Field(default=None)
+    shadowcolor: str | None = Field(default=None)
+    shadowx: int | None = Field(default=None)
+    shadowy: int | None = Field(default=None)
 
     def get_filter_args_str(self) -> str:
         entry_args: list[str] = []
@@ -86,15 +88,19 @@ class Drawtext(FilterSettings):
 
 
 class Pad(FilterSettings):
-    width: int | None = None
-    height: int | None = None
-    color: str | None = None
-    x: int | None = None
-    y: int | None = None
+    width: int | None = Field(
+        default=None, description="Width of the padded output frame, in pixels. Use 'iw' as shortcut for the unpadded frame width."
+    )
+    height: int | None = Field(
+        default=None, description="Height of the padded output frame, in pixels. Use 'ih' as shortcut for the unpadded frame height."
+    )
+    color: str | None = Field(default=None, description="Color of the padding area. FFmpeg uses black by default.")
+    x: int | None = Field(default=None, description="Horizontal position of the input video within the output frame. Defaults to centered.")
+    y: int | None = Field(default=None, description="Vertical position of the input video within the output frame. Defaults to centered.")
 
 
 class Fps(FilterSettings):
-    fps: int | None = None
+    fps: str | None = Field(default=None, description="Desired output framerate. Default is '25.0'.")
 
 
 def filter_arguments(filter: Filter) -> tuple[list[str], list[str]]:
