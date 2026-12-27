@@ -1,3 +1,5 @@
+import argparse
+import socket
 lazy import shlex
 lazy import subprocess
 lazy import sys
@@ -20,6 +22,12 @@ from ffmpeg_crop_gui.core import encoders, gui_vars
 from ffmpeg_crop_gui.tabs import croptrim, inout
 lazy from ffmpeg_crop_gui.core import media_info
 lazy from ffmpeg_crop_gui.tabs import videofilter
+
+
+def signal_ready(port: int) -> None:
+    with socket.create_connection(("127.0.0.1", port)) as sock:
+        print("READY!")
+        sock.sendall(b"READY")
 
 
 def printable_command(cmd: list[str]) -> str:
@@ -293,12 +301,19 @@ class GUI(QMainWindow):
 
 
 def main() -> int:
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--ready-port", type=int)
+    args = parser.parse_args()
+    ready_port = args.ready_port
+
     app = QApplication(sys.argv)
     app.setApplicationName("FFmpeg Crop GUI")
     processing_settings = gui_vars.ProcessingSettings()
     current_file_settings = gui_vars.CurrentFileSettings()
     gui = GUI(processing_settings, current_file_settings)
     gui.show()
+    if ready_port is not None:
+        signal_ready(ready_port)
     return app.exec()
 
 
