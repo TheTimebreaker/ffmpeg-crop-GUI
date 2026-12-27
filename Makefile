@@ -1,3 +1,3 @@
 .PHONY:	build
 build:
-	pyinstaller ffmpeg_crop_gui.spec
+	uv run pyinstaller ./scripts/build.spec
