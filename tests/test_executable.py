@@ -37,12 +37,12 @@ def terminate_process(process: subprocess.Popen) -> None:  # type: ignore
 
         else:  # POSIX
             try:
-                os.killpg(process.pid, signal.SIGTERM)
+                os.killpg(process.pid, signal.SIGTERM)  # type: ignore
 
                 try:
                     process.wait(timeout=5)
                 except subprocess.TimeoutExpired:
-                    os.killpg(process.pid, signal.SIGKILL)
+                    os.killpg(process.pid, signal.SIGKILL)  # type: ignore
 
             except ProcessLookupError:
                 pass
