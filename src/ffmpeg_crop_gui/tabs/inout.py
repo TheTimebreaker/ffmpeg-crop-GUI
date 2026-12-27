@@ -82,7 +82,7 @@ class InOut(QWidget):
         self.normalize_audio.toggled.connect(self._toggle_normalize_audio_enabled)
         audio_encoder_layout.addRow("", self.normalize_audio)
 
-        normalue_value_wrapper = QHBoxLayout(audio_encoder_group)
+        normalue_value_wrapper = QHBoxLayout()
         normalue_value_label = QLabel("Normalize to this value (n dBFS)")
         normalue_value_wrapper.addWidget(normalue_value_label)
         self.normalize_value = QDoubleSpinBox(
