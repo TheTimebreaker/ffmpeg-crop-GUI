@@ -114,7 +114,7 @@ def main() -> int:
         # On POSIX, start a new process group so we can terminate
         # the executable and its children together.
         if os.name == "nt":
-            creationflags = subprocess.CREATE_NEW_PROCESS_GROUP
+            creationflags = subprocess.CREATE_NEW_PROCESS_GROUP  # type: ignore
         else:
             creationflags = 0
 
