@@ -88,10 +88,10 @@ class Drawtext(FilterSettings):
 
 
 class Pad(FilterSettings):
-    width: int | None = Field(
+    width: str | None = Field(
         default=None, description="Width of the padded output frame, in pixels. Use 'iw' as shortcut for the unpadded frame width."
     )
-    height: int | None = Field(
+    height: str | None = Field(
         default=None, description="Height of the padded output frame, in pixels. Use 'ih' as shortcut for the unpadded frame height."
     )
     color: str | None = Field(default=None, description="Color of the padding area. FFmpeg uses black by default.")
