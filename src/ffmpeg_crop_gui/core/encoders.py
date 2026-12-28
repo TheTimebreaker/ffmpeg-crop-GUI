@@ -7,6 +7,7 @@ class VideoEncoderEnum(StrEnum):
     GIF = "gif"
     LIBX264 = "libx264"
     LIBX265 = "libx265"
+    LIBWEBP = "libwebp"
 
 
 VideoEncoderMap: dict[VideoEncoderEnum, VideoEncoder] = {}
@@ -166,3 +167,50 @@ class Libx265(VideoEncoder):
     @property
     def title(self) -> str:
         return VideoEncoderEnum.LIBX265
+
+
+class LibwebpPreset(StrEnum):
+    NONE = "none"
+    DEFAULT = "default"
+    PICTURE = "picture"
+    PHOTO = "photo"
+    DRAWING = "drawing"
+    ICON = "icon"
+    TEXT = "text"
+
+    @property
+    def title(self) -> str:  # type: ignore
+        return self
+
+    @property
+    def sort_key(self) -> int:
+        return {
+            self.NONE: 0,
+            self.DEFAULT: 1,
+            self.PICTURE: 2,
+            self.PHOTO: 3,
+            self.DRAWING: 4,
+            self.ICON: 5,
+            self.TEXT: 6,
+        }[self]
+
+
+class Libwebp(VideoEncoder):
+    lossless: bool = Field(default=False, description="Enable lossless WebP encoding.")
+    compression_level: int = Field(
+        default=4,
+        ge=0,
+        le=6,
+        description="Compression effort. Higher means more effort. Valid range is 0 to 6.",
+    )
+    quality: float = Field(
+        default=75.0,
+        ge=0,
+        le=100,
+        description="For lossy encoding, controls image quality. For lossless encoding, controls compression effort.",
+    )
+    preset: LibwebpPreset = LibwebpPreset.DEFAULT
+
+    @property
+    def title(self) -> str:
+        return VideoEncoderEnum.LIBWEBP

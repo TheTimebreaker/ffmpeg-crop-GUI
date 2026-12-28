@@ -153,6 +153,14 @@ class GUI(QMainWindow):
             args.extend(["-tune", str(tune)])
         return args
 
+    def get_encoder_args_video_libwebp(self, video_encoder_settings: encoders.Libwebp) -> list[str]:
+        args = ["-c:v", "libwebp"]
+        args.extend(["-lossless", str(int(video_encoder_settings.lossless))])
+        args.extend(["-compression_level", str(video_encoder_settings.compression_level)])
+        args.extend(["-quality", str(video_encoder_settings.quality)])
+        args.extend(["-preset", str(video_encoder_settings.preset)])
+        return args
+
     def get_encoder_args_video(self) -> list[str]:
         selected_encoder = self.processing_settings.video.selected_encoder
         if selected_encoder == encoders.VideoEncoderEnum.GIF:
@@ -161,6 +169,8 @@ class GUI(QMainWindow):
             return self.get_encoder_args_video_libx264(self.processing_settings.video.encoder_settings.libx264)
         elif selected_encoder == encoders.VideoEncoderEnum.LIBX265:
             return self.get_encoder_args_video_libx265(self.processing_settings.video.encoder_settings.libx265)
+        elif selected_encoder == encoders.VideoEncoderEnum.LIBWEBP:
+            return self.get_encoder_args_video_libwebp(self.processing_settings.video.encoder_settings.libwebp)
         raise NotImplementedError(f"Encoder {selected_encoder} is not implemented.")
 
     def get_video_filter_args(self) -> list[str]:

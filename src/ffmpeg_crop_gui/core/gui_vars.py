@@ -4,7 +4,7 @@ lazy from pydantic import BaseModel, Field
 
 lazy from ffmpeg_crop_gui.core import filters
 
-lazy from .encoders import Gif, Libx264, Libx265, VideoEncoderEnum
+lazy from .encoders import Gif, Libwebp, Libx264, Libx265, VideoEncoderEnum
 
 
 class CropSettings(BaseModel):
@@ -57,6 +57,7 @@ class EncoderSettings(BaseModel):
     gif: Gif = Field(default_factory=Gif)
     libx264: Libx264 = Field(default_factory=Libx264)
     libx265: Libx265 = Field(default_factory=Libx265)
+    libwebp: Libwebp = Field(default_factory=Libwebp)
 
 
 class VideoProcessingSettings(BaseModel):

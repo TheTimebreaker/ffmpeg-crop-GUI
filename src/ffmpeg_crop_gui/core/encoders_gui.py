@@ -3,6 +3,7 @@ lazy from PySide6.QtCore import Qt
 lazy from PySide6.QtWidgets import (
     QCheckBox,
     QComboBox,
+    QDoubleSpinBox,
     QFormLayout,
     QGroupBox,
     QHBoxLayout,
@@ -200,4 +201,85 @@ zerolatency - good for fast encoding and low-latency streaming
 psnr - ignore this as it is only used for codec development
 ssim - ignore this as it is only used for codec development """,
         )
+        self._layout.addWidget(group)
+
+
+class LibwebpGUI(EncoderGUI):
+    def __init__(self, processing_settings: gui_vars.ProcessingSettings) -> None:
+        super().__init__(processing_settings)
+
+        self.processing_settings = processing_settings
+        blank_fields = type(encoders.Libwebp()).model_fields
+
+        group = QGroupBox("libwebp options")
+        form = QFormLayout(group)
+
+        lossless_label = QLabel(text="Lossless")
+        lossless = QCheckBox()
+        lossless.setChecked(self.processing_settings.video.encoder_settings.libwebp.lossless)
+        lossless.toggled.connect(
+            lambda value: setattr(self.processing_settings.video.encoder_settings.libwebp, "lossless", value),
+        )
+        lossless_description = blank_fields["lossless"].description
+        if lossless_description:
+            common.ToolTip(lossless_label, lossless_description)
+            common.ToolTip(lossless, lossless_description)
+        form.addRow(lossless_label, lossless)
+
+        compression_level_field = blank_fields["compression_level"]
+        ge = next((int(m.ge) for m in compression_level_field.metadata if isinstance(m, Ge)), None)  # type: ignore
+        le = next((int(m.le) for m in compression_level_field.metadata if isinstance(m, Le)), None)  # type: ignore
+        if ge is None or le is None:
+            raise ValueError(f"No GE and/or LE found: {blank_fields}")
+        compression_level = QSlider(Qt.Orientation.Horizontal)
+        compression_level.setRange(ge, le)
+        compression_level.valueChanged.connect(
+            lambda value: setattr(self.processing_settings.video.encoder_settings.libwebp, "compression_level", value),
+        )
+        compression_value = QLabel()
+        compression_level.valueChanged.connect(lambda value, label=compression_value: label.setText(str(value)))
+        compression_level.setValue(self.processing_settings.video.encoder_settings.libwebp.compression_level)
+        compression_row = QWidget()
+        compression_layout = QHBoxLayout(compression_row)
+        compression_layout.setContentsMargins(0, 0, 0, 0)
+        compression_layout.addWidget(compression_level, 1)
+        compression_layout.addWidget(compression_value)
+        form.addRow("Compression level", compression_row)
+        common.ToolTip(
+            compression_level,
+            "For lossy encoding, trade quality for encoding speed. For lossless encoding, trade size for encoding speed. "
+            f"Valid range: {ge} to {le}; default: {compression_level_field.default}.",
+        )
+
+        quality_field = blank_fields["quality"]
+        ge = next((m.ge for m in quality_field.metadata if isinstance(m, Ge)), None)
+        le = next((m.le for m in quality_field.metadata if isinstance(m, Le)), None)
+        if ge is None or le is None:
+            raise ValueError(f"No GE and/or LE found: {blank_fields}")
+        quality = QDoubleSpinBox(minimum=float(ge), maximum=float(le), decimals=1)  # type: ignore
+        quality.setSingleStep(1.0)
+        quality.setValue(self.processing_settings.video.encoder_settings.libwebp.quality)
+        quality.valueChanged.connect(
+            lambda value: setattr(self.processing_settings.video.encoder_settings.libwebp, "quality", value),
+        )
+        form.addRow("Quality", quality)
+        common.ToolTip(
+            quality,
+            "For lossy encoding, controls image quality. For lossless encoding, controls compression effort and time. "
+            f"Valid range: {float(ge)} to {float(le)}; default: {quality_field.default}.",  # type: ignore
+        )
+
+        preset = QComboBox()
+        preset.addItems(list(encoders.LibwebpPreset))
+        preset.currentTextChanged.connect(
+            lambda value: setattr(
+                self.processing_settings.video.encoder_settings.libwebp,
+                "preset",
+                encoders.LibwebpPreset(value),
+            ),
+        )
+        preset.setCurrentText(self.processing_settings.video.encoder_settings.libwebp.preset)
+        form.addRow("Preset", preset)
+        common.ToolTip(preset, f"Automatic encoding settings based on the image type. Default: {blank_fields['preset'].default}.")
+
         self._layout.addWidget(group)
