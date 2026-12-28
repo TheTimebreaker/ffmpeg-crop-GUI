@@ -11,6 +11,17 @@ class VideoEncoderEnum(StrEnum):
     LIBJXL = "libjxl"
 
 
+class OutputContainerEnum(StrEnum):
+    MP4 = "mp4"
+    GIF = "gif"
+
+
+VIDEO_ENCODERS_BY_CONTAINER: dict[OutputContainerEnum, tuple[VideoEncoderEnum, ...]] = {
+    OutputContainerEnum.MP4: (VideoEncoderEnum.LIBX264, VideoEncoderEnum.LIBX265),
+    OutputContainerEnum.GIF: (VideoEncoderEnum.GIF,),
+}
+
+
 VideoEncoderMap: dict[VideoEncoderEnum, VideoEncoder] = {}
 
 

@@ -5,7 +5,7 @@ lazy from collections.abc import Callable
 lazy from pathlib import Path
 lazy from typing import TYPE_CHECKING, override
 
-lazy from PySide6.QtCore import Qt
+lazy from PySide6.QtCore import Qt, QTimer
 lazy from PySide6.QtGui import QMouseEvent
 lazy from PySide6.QtWidgets import (
     QCheckBox,
@@ -17,8 +17,10 @@ lazy from PySide6.QtWidgets import (
     QGroupBox,
     QHBoxLayout,
     QLabel,
+    QLineEdit,
     QMessageBox,
     QPushButton,
+    QSizePolicy,
     QStackedWidget,
     QVBoxLayout,
     QWidget,
@@ -62,7 +64,7 @@ class InOut(QWidget):
         layout = QVBoxLayout(self)
         layout.setContentsMargins(14, 14, 14, 14)
 
-        source_group = QGroupBox("Source file")
+        source_group = QGroupBox("Input file")
         source_layout = QHBoxLayout(source_group)
         self.file_label = DoubleClickLabel(self.set_file_dialogue)
         self.file_label.setTextInteractionFlags(Qt.TextInteractionFlag.TextSelectableByMouse)
@@ -73,6 +75,36 @@ class InOut(QWidget):
         source_layout.addWidget(self.file_label, 1)
         source_layout.addWidget(self.browse_button)
         layout.addWidget(source_group)
+
+        output_group = QGroupBox("Output file")
+        output_layout = QVBoxLayout(output_group)
+        self.output_placeholder = QLabel("No file loaded.")
+        placeholder_font = self.output_placeholder.font()
+        placeholder_font.setItalic(True)
+        self.output_placeholder.setFont(placeholder_font)
+        self.output_placeholder.setMinimumHeight(32)
+        self.output_placeholder.setStyleSheet("QLabel { padding: 8px; border: 1px solid palette(mid); border-radius: 4px; }")
+        output_layout.addWidget(self.output_placeholder)
+
+        self.output_row = QWidget()
+        output_row_layout = QHBoxLayout(self.output_row)
+        output_row_layout.setContentsMargins(0, 0, 0, 0)
+        self.output_directory_button = self._button("Select output directory", self.set_output_directory_dialogue)
+        self.output_directory_button.setSizePolicy(QSizePolicy.Policy.Fixed, QSizePolicy.Policy.Fixed)
+        output_row_layout.addWidget(self.output_directory_button)
+        output_row_layout.addWidget(QLabel("/"))
+        self.output_filename = QLineEdit()
+        self.output_filename.setPlaceholderText("Output filename")
+        self.output_filename.editingFinished.connect(self._update_output_filename)
+        output_row_layout.addWidget(self.output_filename, 1)
+
+        output_row_layout.addWidget(QLabel("."))
+        self.output_container = QComboBox()
+        self.output_container.addItems(list(encoders.OutputContainerEnum))
+        self.output_container.currentTextChanged.connect(self._select_output_container)
+        output_row_layout.addWidget(self.output_container)
+        output_layout.addWidget(self.output_row)
+        layout.addWidget(output_group)
 
         source_separator = QFrame()
         source_separator.setFrameShape(QFrame.Shape.HLine)
@@ -151,6 +183,35 @@ class InOut(QWidget):
         self.processing_settings.video.selected_encoder = encoder
         self.update_codec_frames()
 
+    def _select_output_container(self, text: str) -> None:
+        self.processing_settings.output.container = encoders.OutputContainerEnum(text)
+        self._update_encoder_options()
+
+    def _update_encoder_options(self) -> None:
+        compatible_encoders = encoders.VIDEO_ENCODERS_BY_CONTAINER[self.processing_settings.output.container]
+        selected = self.processing_settings.video.selected_encoder
+        if selected not in compatible_encoders:
+            selected = compatible_encoders[0]
+            self.processing_settings.video.selected_encoder = selected
+
+        self.encoder.blockSignals(True)
+        self.encoder.clear()
+        self.encoder.addItems(compatible_encoders)
+        self.encoder.setCurrentText(selected)
+        self.encoder.blockSignals(False)
+        self.update_codec_frames()
+
+    def _update_output_filename(self) -> None:
+        self.processing_settings.output.filename = self.output_filename.text().strip()
+
+    def set_output_directory_dialogue(self) -> None:
+        current_directory = str(self.processing_settings.output.directory or "")
+        directory = QFileDialog.getExistingDirectory(self, "Select output directory", current_directory)
+        if directory:
+            self.processing_settings.output.directory = Path(directory)
+            self.output_directory_button.setText(directory)
+            self.output_directory_button.setToolTip(directory)
+
     def update_codec_frames(self) -> None:
         selected = self.processing_settings.video.selected_encoder
         widget = self.video_encoder_widgets[selected]
@@ -159,10 +220,22 @@ class InOut(QWidget):
             self.video_encoder_widgets[selected] = widget
             self.video_encoder_stack.addWidget(widget)
         self.video_encoder_stack.setCurrentWidget(widget)
+        QTimer.singleShot(0, self.controller.grow_window_to_fit_contents)
 
     def sync_controls(self) -> None:
         path = self.processing_settings.file
         self.file_label.setText(str(path) if path else "Double-click or drop a video file here")
+        file_label_font = self.file_label.font()
+        file_label_font.setItalic(path is None)
+        self.file_label.setFont(file_label_font)
+        output = self.processing_settings.output
+        output_directory = str(output.directory) if output.directory else "Select output directory"
+        self.output_directory_button.setText(output_directory)
+        self.output_directory_button.setToolTip(str(output.directory) if output.directory else "")
+        self.output_filename.setText(output.filename)
+        self.output_container.setCurrentText(output.container)
+        self.output_placeholder.setVisible(path is None)
+        self.output_row.setVisible(path is not None)
         self.normalize_audio.setChecked(self.processing_settings.audio.normalize)
         self.normalize_audio.setEnabled(not self.controller.no_audio)
         self.normalize_value.setEnabled(not self.controller.no_audio)
@@ -172,8 +245,7 @@ class InOut(QWidget):
         else:
             self.audio_encoder_group.setToolTip("")
         self.force_reencoding.setChecked(self.processing_settings.video.force_reencoding)
-        self.encoder.setCurrentText(self.processing_settings.video.selected_encoder)
-        self.update_codec_frames()
+        self._update_encoder_options()
 
     def set_file_dialogue(self) -> None:
         path, _ = QFileDialog.getOpenFileName(self, "Select video file", "", "Video files (*)")
@@ -227,4 +299,9 @@ class InOut(QWidget):
             ("original_ms_end", duration.ms),
         ):
             setattr(self.current_file_settings.trim, key, value)
+        output = self.processing_settings.output
+        output.directory = path.parent
+        output.filename = f"{path.stem}-cropped"
+        supported_containers = {container.value: container for container in encoders.OutputContainerEnum}
+        output.container = supported_containers.get(path.suffix.lower().lstrip("."), encoders.OutputContainerEnum.MP4)
         self.controller.sync_controls()

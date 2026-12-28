@@ -1,6 +1,7 @@
 import argparse
 import socket
 lazy import sys
+lazy from pathlib import Path
 lazy from typing import Literal, override
 
 lazy from PySide6.QtCore import QMimeData, QProcess, Qt
@@ -79,6 +80,17 @@ class GUI(QMainWindow):
         self.inout.sync_controls()
         self.tab_crop.sync_controls()
         self.tab_videofilter.update_videofilter_preview()
+
+    def grow_window_to_fit_contents(self) -> None:
+        central_widget = self.centralWidget()
+        if central_widget is None:
+            return
+        central_layout = central_widget.layout()
+        if central_layout is not None:
+            central_layout.activate()
+        size_hint = self.sizeHint()
+        if size_hint.isValid():
+            self.resize(self.size().expandedTo(size_hint))
 
     @override
     def dragEnterEvent(self, event: QDragEnterEvent) -> None:
@@ -250,14 +262,31 @@ class GUI(QMainWindow):
             QMessageBox.critical(self, "No file selected", "You haven't selected a file to convert.")
             return
 
+        video_copy = not self.processing_settings.video.force_reencoding
+        audio_copy = True
+
+        output = self.processing_settings.output
+        if output.directory is None or not output.directory.is_dir():
+            QMessageBox.critical(self, "Invalid output directory", "Select an existing output directory.")
+            return
+        if not output.filename or Path(output.filename).name != output.filename or output.filename in {".", ".."}:
+            QMessageBox.critical(self, "Invalid output filename", "Enter a filename without a directory.")
+            return
+        compatible_encoders = encoders.VIDEO_ENCODERS_BY_CONTAINER[output.container]
+        if self.processing_settings.video.selected_encoder not in compatible_encoders:
+            QMessageBox.critical(self, "Incompatible encoder", f"The selected encoder is not supported by the {output.container} container.")
+            return
+        output_file = output.directory / f"{output.filename}.{output.container.value}"
+        if output_file.resolve() == file.resolve():
+            QMessageBox.critical(self, "Invalid output file", "The output file cannot be the same as the input file.")
+            return
+
         timestamps = self.get_timestamps()
         if timestamps is False:
             return
         timestamp_start, timestamp_end = timestamps
         width, height, left_top_x, left_top_y = self.get_crop()
 
-        video_copy = not self.processing_settings.video.force_reencoding
-        audio_copy = True
         cmd = ["ffmpeg", "-i", str(file), "-y"]
 
         trim_settings = self.current_file_settings.trim
@@ -301,7 +330,6 @@ class GUI(QMainWindow):
         cmd.extend(self.get_encoder_args_video() if not video_copy else ["-c:v", "copy"])
         if audio_copy:
             cmd.extend(["-c:a", "copy"])
-        output_file = file.with_stem(file.stem + "-cropped")
         cmd.extend(["-progress", "pipe:1", "-nostats"])
         cmd.append(str(output_file))
 
