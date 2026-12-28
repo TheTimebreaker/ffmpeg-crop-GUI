@@ -261,7 +261,9 @@ class GUI(QMainWindow):
         if video_filters:
             cmd.extend(["-filter:v", ",".join(video_filters)])
 
-        if self.processing_settings.audio.normalize:
+        if self.no_audio:
+            audio_copy = False
+        elif self.processing_settings.audio.normalize:
             target_value = self.processing_settings.audio.normalize_value_dbfs
             cmd.extend(["-filter:a", f"volume={-1 * self.max_volume + target_value}dB"])
             audio_copy = False
