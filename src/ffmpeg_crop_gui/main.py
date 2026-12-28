@@ -1,7 +1,5 @@
 import argparse
 import socket
-lazy import shlex
-lazy import subprocess
 lazy import sys
 lazy from typing import Literal, override
 
@@ -18,22 +16,15 @@ lazy from PySide6.QtWidgets import (
     QWidget,
 )
 
-from ffmpeg_crop_gui.core import encoders, gui_vars
-from ffmpeg_crop_gui.tabs import croptrim, inout
-lazy from ffmpeg_crop_gui.core import media_info
-lazy from ffmpeg_crop_gui.tabs import videofilter
+lazy from ffmpeg_crop_gui.core import encoders, gui_vars, media_info
+lazy from ffmpeg_crop_gui.core.common import printable_command
+lazy from ffmpeg_crop_gui.tabs import croptrim, inout, videofilter
 
 
 def signal_ready(port: int) -> None:
     with socket.create_connection(("127.0.0.1", port)) as sock:
         print("READY!")
         sock.sendall(b"READY")
-
-
-def printable_command(cmd: list[str]) -> str:
-    if sys.platform == "win32":
-        return subprocess.list2cmdline(cmd)
-    return shlex.join(cmd)
 
 
 class GUI(QMainWindow):

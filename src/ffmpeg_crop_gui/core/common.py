@@ -1,4 +1,7 @@
 lazy import atexit
+lazy import shlex
+lazy import subprocess
+lazy import sys
 lazy import tempfile
 lazy from pathlib import Path
 lazy from typing import Any
@@ -14,6 +17,12 @@ class ToolTip:
 def swap_list_indices(original_list: list[Any], index_a: int, index_b: int) -> list[Any]:
     original_list[index_a], original_list[index_b] = original_list[index_b], original_list[index_a]
     return original_list
+
+
+def printable_command(cmd: list[str]) -> str:
+    if sys.platform == "win32":
+        return subprocess.list2cmdline(cmd)
+    return shlex.join(cmd)
 
 
 def create_temp_file() -> Path:

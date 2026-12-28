@@ -6,7 +6,9 @@ lazy import subprocess
 lazy import sys
 lazy from dataclasses import dataclass
 lazy from pathlib import Path
-lazy from typing import Any, overload
+lazy from typing import Any, Literal, overload
+
+lazy from ffmpeg_crop_gui.core.common import printable_command
 
 
 class Timestamp:
@@ -61,7 +63,7 @@ class VideoInfo:
     width: int
     height: int
     duration: Timestamp
-    max_volume: float
+    max_volume: float | Literal[False]
 
 
 def get_video_info(path: Path) -> VideoInfo:
@@ -81,6 +83,7 @@ def get_video_info(path: Path) -> VideoInfo:
             str(path),
         ]
 
+        logging.info(printable_command(cmd))
         result = subprocess.run(cmd, **subprocess_kwargs)  # type: ignore # necessary because mypy is stupid with overloads
         data = json.loads(result.stdout)
 
@@ -116,7 +119,7 @@ def get_video_info(path: Path) -> VideoInfo:
             "NUL",
         ]
 
-        logging.info(" ".join(cmd))
+        logging.info(printable_command(cmd))
         result = subprocess.run(cmd, **subprocess_kwargs)  # type: ignore # necessary because mypy is stupid with overloads
         string = result.stderr
         logging.debug(string)
