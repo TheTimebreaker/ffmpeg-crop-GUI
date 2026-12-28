@@ -36,7 +36,8 @@ class GUI(QMainWindow):
         self.setAcceptDrops(True)
         self.processing_settings = processing_settings
         self.current_file_settings = current_file_settings
-        self.max_volume = 0.0
+        self.max_volume: float | Literal[False] = 0.0
+        self.no_audio: bool = False
         self._progress_duration_seconds = 0.0
         self._progress_output_buffer = ""
         self._build_ui()

@@ -76,15 +76,15 @@ class InOut(QWidget):
         source_separator.setFrameShadow(QFrame.Shadow.Sunken)
         layout.addWidget(source_separator)
 
-        audio_encoder_group = QGroupBox("Audio encoder")
-        audio_encoder_layout = QFormLayout(audio_encoder_group)
+        self.audio_encoder_group = QGroupBox("Audio encoder")
+        audio_encoder_layout = QFormLayout(self.audio_encoder_group)
         self.normalize_audio = QCheckBox("Automatically normalize audio")
         self.normalize_audio.toggled.connect(self._toggle_normalize_audio_enabled)
         audio_encoder_layout.addRow("", self.normalize_audio)
 
         normalue_value_wrapper = QHBoxLayout()
-        normalue_value_label = QLabel("Normalize to this value (n dBFS)")
-        normalue_value_wrapper.addWidget(normalue_value_label)
+        self.normalize_value_label = QLabel("Normalize to this value (n dBFS)")
+        normalue_value_wrapper.addWidget(self.normalize_value_label)
         self.normalize_value = QDoubleSpinBox(
             decimals=1,
             maximum=0,
@@ -96,7 +96,7 @@ class InOut(QWidget):
         normalue_value_wrapper.addWidget(self.normalize_value, 1)
         audio_encoder_layout.addRow("", normalue_value_wrapper)
 
-        layout.addWidget(audio_encoder_group)
+        layout.addWidget(self.audio_encoder_group)
 
         separator = QFrame()
         separator.setFrameShape(QFrame.Shape.HLine)
@@ -161,6 +161,13 @@ class InOut(QWidget):
         path = self.processing_settings.file
         self.file_label.setText(str(path) if path else "Double-click or drop a video file here")
         self.normalize_audio.setChecked(self.processing_settings.audio.normalize)
+        self.normalize_audio.setEnabled(not self.controller.no_audio)
+        self.normalize_value.setEnabled(not self.controller.no_audio)
+        self.normalize_value_label.setEnabled(not self.controller.no_audio)
+        if self.controller.no_audio:
+            common.ToolTip(self.audio_encoder_group, "This section is disabled, because the input video was found to have no audio.")
+        else:
+            self.audio_encoder_group.setToolTip("")
         self.force_reencoding.setChecked(self.processing_settings.video.force_reencoding)
         self.encoder.setCurrentText(self.processing_settings.video.selected_encoder)
         self.update_codec_frames()
@@ -184,6 +191,7 @@ class InOut(QWidget):
 
         self.controller._reset_to_defaults()
         self.controller.max_volume = video.max_volume
+        self.controller.no_audio = not bool(video.max_volume)
         self.processing_settings.file = path
         duration = video.duration
         if duration.hh is None or duration.mm is None or duration.ss is None or duration.ms is None:

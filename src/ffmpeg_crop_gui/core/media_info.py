@@ -98,7 +98,7 @@ def get_video_info(path: Path) -> VideoInfo:
 
         return width, height, Timestamp(duration)
 
-    def get_max_volume(path: Path) -> float:
+    def get_max_volume(path: Path) -> float | Literal[False]:
         cmd: list[str] = [
             "ffmpeg",
             "-hide_banner",
@@ -120,8 +120,18 @@ def get_video_info(path: Path) -> VideoInfo:
         ]
 
         logging.info(printable_command(cmd))
-        result = subprocess.run(cmd, **subprocess_kwargs)  # type: ignore # necessary because mypy is stupid with overloads
-        string = result.stderr
+
+        try:
+            result = subprocess.run(cmd, **subprocess_kwargs)  # type: ignore # necessary because mypy is stupid with overloads
+            string = result.stderr
+        except subprocess.CalledProcessError as error:
+            string = error.stderr
+            if "Failed to set value '0:a:0' for option 'map': Invalid argument" in string:
+                logging.info("The file %s had no audio detected, so audio will be ignored.", path)
+                return False
+            logging.error("The command %s failed to get max_volume with the following error message:\n%s", printable_command(cmd), string)
+            raise error
+
         logging.debug(string)
         for line in string.split("\n"):
             if all(s in line for s in ("Parsed_volumedetect", "max_volume")):
