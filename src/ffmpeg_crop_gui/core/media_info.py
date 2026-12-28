@@ -6,20 +6,22 @@ lazy import subprocess
 lazy import sys
 lazy from dataclasses import dataclass
 lazy from pathlib import Path
-lazy from typing import Any, overload
+lazy from typing import Any, Literal, overload
+
+lazy from ffmpeg_crop_gui.core.common import printable_command
 
 
 class Timestamp:
     @overload
-    def __init__(self, duration: float) -> None: ...
+    def __init__(self, duration_seconds: float) -> None: ...
 
     @overload
     def __init__(self, hh: int | None, mm: int | None, ss: int | None, ms: int | None) -> None: ...
     def __init__(self, *args: Any, **_: Any) -> None:
         if len(args) == 1:
-            duration: float = args[0]
-            delta = datetime.timedelta(seconds=duration)
-            logging.info("Duration %s - delta %s", duration, delta)
+            duration_seconds: float = args[0]
+            delta = datetime.timedelta(seconds=duration_seconds)
+            logging.info("Duration %s - delta %s", duration_seconds, delta)
             hh = int(str(delta).split(":")[0])
             mm = int(str(delta).split(":")[1])
             ss = int(str(delta).split(":")[2].split(".")[0])
@@ -61,41 +63,66 @@ class VideoInfo:
     width: int
     height: int
     duration: Timestamp
-    max_volume: float
+    max_volume: float | Literal[False]
 
 
 def get_video_info(path: Path) -> VideoInfo:
     def get_whd(path: Path) -> tuple[int, int, Timestamp]:
-        cmd: list[str] = [
-            "ffprobe",
-            "-v",
-            "error",
-            "-select_streams",
-            "v:0",
-            "-show_entries",
-            "stream=width,height,duration",
-            "-show_entries",
-            "format=duration",
-            "-of",
-            "json",
+        def get_timestamp() -> Timestamp:
+            duration_firstchoice = stream.get("duration", None)
+            if duration_firstchoice:
+                return Timestamp(float(duration_firstchoice))
+            duration_secondchoice = data.get("format", {}).get("duration", None)
+            if duration_secondchoice:
+                return Timestamp(float(duration_secondchoice))
+            duration_thirdchoice = sum(int(frame["duration"]) for frame in data.get("frames", []))  # counts frames, for aWebP/aJXL
+            if duration_thirdchoice:
+                return Timestamp(duration_thirdchoice / 1000)
+            raise ValueError
+
+        #fmt:off
+        cmd_normal: list[str] = [  
+            "ffprobe", "-v", "error",
+            "-select_streams", "v:0",
+            "-show_entries", "stream=width,height,duration",
+            "-show_entries", "format=duration",
+            "-of", "json",
             str(path),
         ]
+        cmd_countframes: list[str] = [  
+            "ffprobe", "-v", "error",
+            "-select_streams", "v:0",
+            "-show_frames",
+            "-show_entries", "frame=duration",
+            "-of", "json",
+            str(path),
+        ]
+        #fmt:on
 
-        result = subprocess.run(cmd, **subprocess_kwargs)  # type: ignore # necessary because mypy is stupid with overloads
+        logging.info(printable_command(cmd_normal))
+        result = subprocess.run(cmd_normal, **subprocess_kwargs)  # type: ignore # necessary because mypy is stupid with overloads
         data = json.loads(result.stdout)
 
         stream = data["streams"][0]
-
         width = int(stream["width"])
         height = int(stream["height"])
 
-        # Duration: stream duration may be missing → fall back to format duration
-        duration = float(stream.get("duration", data["format"]["duration"]))
-        logging.info("duration: %s", duration)
+        try:
+            timestamp = get_timestamp()
 
-        return width, height, Timestamp(duration)
+        # this goofy double-trouble is needed because the second command is MUCH slower to run and we don't want that for every video
+        # only for the videos that need this (e.g. animated-JXL, animated-WebP)
+        except ValueError:
+            logging.info(printable_command(cmd_countframes))
+            result = subprocess.run(cmd_countframes, **subprocess_kwargs)  # type: ignore # necessary because mypy is stupid with overloads
+            data = json.loads(result.stdout)
+            timestamp = get_timestamp()
 
-    def get_max_volume(path: Path) -> float:
+        logging.info("timestamp: %s", timestamp)
+
+        return width, height, timestamp
+
+    def get_max_volume(path: Path) -> float | Literal[False]:
         cmd: list[str] = [
             "ffmpeg",
             "-hide_banner",
@@ -116,9 +143,19 @@ def get_video_info(path: Path) -> VideoInfo:
             "NUL",
         ]
 
-        logging.info(" ".join(cmd))
-        result = subprocess.run(cmd, **subprocess_kwargs)  # type: ignore # necessary because mypy is stupid with overloads
-        string = result.stderr
+        logging.info(printable_command(cmd))
+
+        try:
+            result = subprocess.run(cmd, **subprocess_kwargs)  # type: ignore # necessary because mypy is stupid with overloads
+            string = result.stderr
+        except subprocess.CalledProcessError as error:
+            string = error.stderr
+            if "Failed to set value '0:a:0' for option 'map': Invalid argument" in string:
+                logging.info("The file %s had no audio detected, so audio will be ignored.", path)
+                return False
+            logging.error("The command %s failed to get max_volume with the following error message:\n%s", printable_command(cmd), string)
+            raise error
+
         logging.debug(string)
         for line in string.split("\n"):
             if all(s in line for s in ("Parsed_volumedetect", "max_volume")):

@@ -1,8 +1,7 @@
 import argparse
 import socket
-lazy import shlex
-lazy import subprocess
 lazy import sys
+lazy from pathlib import Path
 lazy from typing import Literal, override
 
 lazy from PySide6.QtCore import QMimeData, QProcess, Qt
@@ -18,22 +17,15 @@ lazy from PySide6.QtWidgets import (
     QWidget,
 )
 
-from ffmpeg_crop_gui.core import encoders, gui_vars
-from ffmpeg_crop_gui.tabs import croptrim, inout
-lazy from ffmpeg_crop_gui.core import media_info
-lazy from ffmpeg_crop_gui.tabs import videofilter
+lazy from ffmpeg_crop_gui.core import encoders, gui_vars, media_info
+lazy from ffmpeg_crop_gui.core.common import printable_command
+lazy from ffmpeg_crop_gui.tabs import croptrim, inout, videofilter
 
 
 def signal_ready(port: int) -> None:
     with socket.create_connection(("127.0.0.1", port)) as sock:
         print("READY!")
         sock.sendall(b"READY")
-
-
-def printable_command(cmd: list[str]) -> str:
-    if sys.platform == "win32":
-        return subprocess.list2cmdline(cmd)
-    return shlex.join(cmd)
 
 
 class GUI(QMainWindow):
@@ -45,7 +37,8 @@ class GUI(QMainWindow):
         self.setAcceptDrops(True)
         self.processing_settings = processing_settings
         self.current_file_settings = current_file_settings
-        self.max_volume = 0.0
+        self.max_volume: float | Literal[False] = 0.0
+        self.no_audio: bool = False
         self._progress_duration_seconds = 0.0
         self._progress_output_buffer = ""
         self._build_ui()
@@ -87,6 +80,17 @@ class GUI(QMainWindow):
         self.inout.sync_controls()
         self.tab_crop.sync_controls()
         self.tab_videofilter.update_videofilter_preview()
+
+    def grow_window_to_fit_contents(self) -> None:
+        central_widget = self.centralWidget()
+        if central_widget is None:
+            return
+        central_layout = central_widget.layout()
+        if central_layout is not None:
+            central_layout.activate()
+        size_hint = self.sizeHint()
+        if size_hint.isValid():
+            self.resize(self.size().expandedTo(size_hint))
 
     @override
     def dragEnterEvent(self, event: QDragEnterEvent) -> None:
@@ -132,6 +136,13 @@ class GUI(QMainWindow):
             values.left_top_y,
         )
 
+    def get_encoder_args_video_gif(self, video_encoder_settings: encoders.Gif) -> list[str]:
+        args = ["-c:v", "gif"]
+        args.extend(["-gifflags", str(video_encoder_settings.gifflags)])
+        args.extend(["-gifimage", str(int(video_encoder_settings.gifimage))])
+        args.extend(["-global_palette", str(int(video_encoder_settings.global_palette))])
+        return args
+
     def get_encoder_args_video_libx264(self, video_encoder_settings: encoders.Libx264) -> list[str]:
         args = ["-c:v", "libx264"]
         crf = video_encoder_settings.crf
@@ -154,12 +165,35 @@ class GUI(QMainWindow):
             args.extend(["-tune", str(tune)])
         return args
 
+    def get_encoder_args_video_libwebp(self, video_encoder_settings: encoders.Libwebp) -> list[str]:
+        args = ["-c:v", "libwebp"]
+        args.extend(["-lossless", str(int(video_encoder_settings.lossless))])
+        args.extend(["-compression_level", str(video_encoder_settings.compression_level)])
+        args.extend(["-quality", str(video_encoder_settings.quality)])
+        args.extend(["-preset", str(video_encoder_settings.preset)])
+        return args
+
+    def get_encoder_args_video_libjxl(self, video_encoder_settings: encoders.Libjxl) -> list[str]:
+        args = ["-c:v", "libjxl_anim"]
+        args.extend(["-distance", str(video_encoder_settings.distance)])
+        args.extend(["-effort", str(video_encoder_settings.effort)])
+        args.extend(["-modular", str(int(video_encoder_settings.modular))])
+        args.extend(["-f", "image2pipe"])  # required for animated libjxl to work at all
+        args.extend(["-fps_mode", "passthrough"])  # required for reasonably sized jxl files
+        return args
+
     def get_encoder_args_video(self) -> list[str]:
         selected_encoder = self.processing_settings.video.selected_encoder
-        if selected_encoder == encoders.VideoEncoderEnum.LIBX264:
+        if selected_encoder == encoders.VideoEncoderEnum.GIF:
+            return self.get_encoder_args_video_gif(self.processing_settings.video.encoder_settings.gif)
+        elif selected_encoder == encoders.VideoEncoderEnum.LIBX264:
             return self.get_encoder_args_video_libx264(self.processing_settings.video.encoder_settings.libx264)
         elif selected_encoder == encoders.VideoEncoderEnum.LIBX265:
             return self.get_encoder_args_video_libx265(self.processing_settings.video.encoder_settings.libx265)
+        elif selected_encoder == encoders.VideoEncoderEnum.LIBWEBP:
+            return self.get_encoder_args_video_libwebp(self.processing_settings.video.encoder_settings.libwebp)
+        elif selected_encoder == encoders.VideoEncoderEnum.LIBJXL:
+            return self.get_encoder_args_video_libjxl(self.processing_settings.video.encoder_settings.libjxl)
         raise NotImplementedError(f"Encoder {selected_encoder} is not implemented.")
 
     def get_video_filter_args(self) -> list[str]:
@@ -228,14 +262,31 @@ class GUI(QMainWindow):
             QMessageBox.critical(self, "No file selected", "You haven't selected a file to convert.")
             return
 
+        video_copy = not self.processing_settings.video.force_reencoding
+        audio_copy = True
+
+        output = self.processing_settings.output
+        if output.directory is None or not output.directory.is_dir():
+            QMessageBox.critical(self, "Invalid output directory", "Select an existing output directory.")
+            return
+        if not output.filename or Path(output.filename).name != output.filename or output.filename in {".", ".."}:
+            QMessageBox.critical(self, "Invalid output filename", "Enter a filename without a directory.")
+            return
+        compatible_encoders = encoders.VIDEO_ENCODERS_BY_CONTAINER[output.container]
+        if self.processing_settings.video.selected_encoder not in compatible_encoders:
+            QMessageBox.critical(self, "Incompatible encoder", f"The selected encoder is not supported by the {output.container} container.")
+            return
+        output_file = output.directory / f"{output.filename}.{output.container.value}"
+        if output_file.resolve() == file.resolve():
+            QMessageBox.critical(self, "Invalid output file", "The output file cannot be the same as the input file.")
+            return
+
         timestamps = self.get_timestamps()
         if timestamps is False:
             return
         timestamp_start, timestamp_end = timestamps
         width, height, left_top_x, left_top_y = self.get_crop()
 
-        video_copy = not self.processing_settings.video.force_reencoding
-        audio_copy = True
         cmd = ["ffmpeg", "-i", str(file), "-y"]
 
         trim_settings = self.current_file_settings.trim
@@ -269,7 +320,9 @@ class GUI(QMainWindow):
         if video_filters:
             cmd.extend(["-filter:v", ",".join(video_filters)])
 
-        if self.processing_settings.audio.normalize:
+        if self.no_audio:
+            audio_copy = False
+        elif self.processing_settings.audio.normalize:
             target_value = self.processing_settings.audio.normalize_value_dbfs
             cmd.extend(["-filter:a", f"volume={-1 * self.max_volume + target_value}dB"])
             audio_copy = False
@@ -277,7 +330,6 @@ class GUI(QMainWindow):
         cmd.extend(self.get_encoder_args_video() if not video_copy else ["-c:v", "copy"])
         if audio_copy:
             cmd.extend(["-c:a", "copy"])
-        output_file = file.with_stem(file.stem + "-cropped")
         cmd.extend(["-progress", "pipe:1", "-nostats"])
         cmd.append(str(output_file))
 

@@ -4,8 +4,28 @@ lazy from pydantic import BaseModel, Field
 
 
 class VideoEncoderEnum(StrEnum):
+    GIF = "gif"
     LIBX264 = "libx264"
     LIBX265 = "libx265"
+    LIBWEBP = "libwebp"
+    LIBJXL = "libjxl"
+
+
+class OutputContainerEnum(StrEnum):
+    GIF = "gif"
+    JXL = "jxl"
+    MKV = "mkv"
+    MP4 = "mp4"
+    WEBP = "webp"
+
+
+VIDEO_ENCODERS_BY_CONTAINER: dict[OutputContainerEnum, tuple[VideoEncoderEnum, ...]] = {
+    OutputContainerEnum.GIF: (VideoEncoderEnum.GIF,),
+    OutputContainerEnum.JXL: (VideoEncoderEnum.LIBJXL,),
+    OutputContainerEnum.MKV: (VideoEncoderEnum.LIBX264, VideoEncoderEnum.LIBX265),
+    OutputContainerEnum.MP4: (VideoEncoderEnum.LIBX264, VideoEncoderEnum.LIBX265),
+    OutputContainerEnum.WEBP: (VideoEncoderEnum.LIBWEBP,),
+}
 
 
 VideoEncoderMap: dict[VideoEncoderEnum, VideoEncoder] = {}
@@ -15,6 +35,35 @@ class VideoEncoder(BaseModel):
     @property
     def title(self) -> str:
         raise NotImplementedError
+
+
+class Gif(VideoEncoder):
+    gifflags: int = Field(
+        default=3,
+        description=(
+            "Sets flags for the encoder.\n"
+            "0: all flags disabled\n"
+            "1: Enable picture offsetting\n"
+            "2: Enable transparency detection between frames\n"
+            "3: (Default) Enable both flags"
+        ),
+    )
+    gifimage: bool = Field(
+        default=False,
+        description=(
+            "Enables encoding each frame into a full GIF image (gives one file per frame) instead of into one animated GIF file. Default is 'False'."
+        ),
+    )
+    global_palette: bool = Field(
+        default=True,
+        description=(
+            "Enables a global palette for the entire GIF where applicable. If disabled, every frame will have it's own palette. Default is 'True"
+        ),
+    )
+
+    @property
+    def title(self) -> str:
+        return VideoEncoderEnum.GIF
 
 
 class Libx264265Presets(StrEnum):
@@ -136,3 +185,73 @@ class Libx265(VideoEncoder):
     @property
     def title(self) -> str:
         return VideoEncoderEnum.LIBX265
+
+
+class LibwebpPreset(StrEnum):
+    NONE = "none"
+    DEFAULT = "default"
+    PICTURE = "picture"
+    PHOTO = "photo"
+    DRAWING = "drawing"
+    ICON = "icon"
+    TEXT = "text"
+
+    @property
+    def title(self) -> str:  # type: ignore
+        return self
+
+    @property
+    def sort_key(self) -> int:
+        return {
+            self.NONE: 0,
+            self.DEFAULT: 1,
+            self.PICTURE: 2,
+            self.PHOTO: 3,
+            self.DRAWING: 4,
+            self.ICON: 5,
+            self.TEXT: 6,
+        }[self]
+
+
+class Libwebp(VideoEncoder):
+    lossless: bool = Field(default=False, description="Enable lossless WebP encoding.")
+    compression_level: int = Field(
+        default=4,
+        ge=0,
+        le=6,
+        description="Compression effort. Higher means more effort. Valid range is 0 to 6.",
+    )
+    quality: float = Field(
+        default=75.0,
+        ge=0,
+        le=100,
+        description="For lossy encoding, controls image quality. For lossless encoding, controls compression effort.",
+    )
+    preset: LibwebpPreset = LibwebpPreset.DEFAULT
+
+    @property
+    def title(self) -> str:
+        return VideoEncoderEnum.LIBWEBP
+
+
+class Libjxl(VideoEncoder):
+    distance: float = Field(
+        default=1.0,
+        ge=0.0,
+        le=15.0,
+        description="Target Butteraugli distance. Lower values yield higher quality; 0.0 is true lossless.",
+    )
+    effort: int = Field(
+        default=7,
+        ge=1,
+        le=9,
+        description="Encoding effort. Higher values can improve quality at the cost of more CPU time.",
+    )
+    modular: bool = Field(
+        default=False,
+        description="Force Modular mode instead of allowing the encoder to choose automatically.",
+    )
+
+    @property
+    def title(self) -> str:
+        return VideoEncoderEnum.LIBJXL

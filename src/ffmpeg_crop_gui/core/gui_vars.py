@@ -4,7 +4,7 @@ lazy from pydantic import BaseModel, Field
 
 lazy from ffmpeg_crop_gui.core import filters
 
-lazy from .encoders import Libx264, Libx265, VideoEncoderEnum
+lazy from .encoders import Gif, Libjxl, Libwebp, Libx264, Libx265, OutputContainerEnum, VideoEncoderEnum
 
 
 class CropSettings(BaseModel):
@@ -54,8 +54,11 @@ class AudioProcessingSettings(BaseModel):
 
 
 class EncoderSettings(BaseModel):
+    gif: Gif = Field(default_factory=Gif)
     libx264: Libx264 = Field(default_factory=Libx264)
     libx265: Libx265 = Field(default_factory=Libx265)
+    libwebp: Libwebp = Field(default_factory=Libwebp)
+    libjxl: Libjxl = Field(default_factory=Libjxl)
 
 
 class VideoProcessingSettings(BaseModel):
@@ -64,10 +67,14 @@ class VideoProcessingSettings(BaseModel):
     encoder_settings: EncoderSettings = Field(default_factory=EncoderSettings)
 
 
+class OutputFileSettings(BaseModel):
+    directory: Path | None = None
+    filename: str = ""
+    container: OutputContainerEnum = OutputContainerEnum.MP4
+
+
 class ProcessingSettings(BaseModel):
     file: Path | None = None
     audio: AudioProcessingSettings = Field(default_factory=AudioProcessingSettings)
     video: VideoProcessingSettings = Field(default_factory=VideoProcessingSettings)
-
-
-# "Double click here or Drag & drop file ..."
+    output: OutputFileSettings = Field(default_factory=OutputFileSettings)
