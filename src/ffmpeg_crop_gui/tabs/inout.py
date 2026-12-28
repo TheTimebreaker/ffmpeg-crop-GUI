@@ -50,6 +50,7 @@ class InOut(QWidget):
         self.current_file_settings = current_file_settings
 
         self.video_encoder_widgets: dict[encoders.VideoEncoderEnum, encoders_gui.EncoderGUI | type[encoders_gui.EncoderGUI]] = {
+            encoders.VideoEncoderEnum.GIF: encoders_gui.GifGUI,
             encoders.VideoEncoderEnum.LIBX264: encoders_gui.Libx264GUI,
             encoders.VideoEncoderEnum.LIBX265: encoders_gui.Libx265GUI,
         }

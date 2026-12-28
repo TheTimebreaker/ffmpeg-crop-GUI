@@ -124,6 +124,13 @@ class GUI(QMainWindow):
             values.left_top_y,
         )
 
+    def get_encoder_args_video_gif(self, video_encoder_settings: encoders.Gif) -> list[str]:
+        args = ["-c:v", "gif"]
+        args.extend(["-gifflags", str(video_encoder_settings.gifflags)])
+        args.extend(["-gifimage", str(int(video_encoder_settings.gifimage))])
+        args.extend(["-global_palette", str(int(video_encoder_settings.global_palette))])
+        return args
+
     def get_encoder_args_video_libx264(self, video_encoder_settings: encoders.Libx264) -> list[str]:
         args = ["-c:v", "libx264"]
         crf = video_encoder_settings.crf
@@ -148,7 +155,9 @@ class GUI(QMainWindow):
 
     def get_encoder_args_video(self) -> list[str]:
         selected_encoder = self.processing_settings.video.selected_encoder
-        if selected_encoder == encoders.VideoEncoderEnum.LIBX264:
+        if selected_encoder == encoders.VideoEncoderEnum.GIF:
+            return self.get_encoder_args_video_gif(self.processing_settings.video.encoder_settings.gif)
+        elif selected_encoder == encoders.VideoEncoderEnum.LIBX264:
             return self.get_encoder_args_video_libx264(self.processing_settings.video.encoder_settings.libx264)
         elif selected_encoder == encoders.VideoEncoderEnum.LIBX265:
             return self.get_encoder_args_video_libx265(self.processing_settings.video.encoder_settings.libx265)

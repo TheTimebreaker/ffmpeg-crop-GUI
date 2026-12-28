@@ -4,6 +4,7 @@ lazy from pydantic import BaseModel, Field
 
 
 class VideoEncoderEnum(StrEnum):
+    GIF = "gif"
     LIBX264 = "libx264"
     LIBX265 = "libx265"
 
@@ -15,6 +16,35 @@ class VideoEncoder(BaseModel):
     @property
     def title(self) -> str:
         raise NotImplementedError
+
+
+class Gif(VideoEncoder):
+    gifflags: int = Field(
+        default=3,
+        description=(
+            "Sets flags for the encoder.\n"
+            "0: all flags disabled\n"
+            "1: Enable picture offsetting\n"
+            "2: Enable transparency detection between frames\n"
+            "3: (Default) Enable both flags"
+        ),
+    )
+    gifimage: bool = Field(
+        default=False,
+        description=(
+            "Enables encoding each frame into a full GIF image (gives one file per frame) instead of into one animated GIF file. Default is 'False'."
+        ),
+    )
+    global_palette: bool = Field(
+        default=True,
+        description=(
+            "Enables a global palette for the entire GIF where applicable. If disabled, every frame will have it's own palette. Default is 'True"
+        ),
+    )
+
+    @property
+    def title(self) -> str:
+        return VideoEncoderEnum.GIF
 
 
 class Libx264265Presets(StrEnum):
