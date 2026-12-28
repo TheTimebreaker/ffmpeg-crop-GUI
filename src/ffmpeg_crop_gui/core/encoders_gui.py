@@ -300,7 +300,7 @@ class LibjxlGUI(EncoderGUI):
         le = next((m.le for m in distance_field.metadata if isinstance(m, Le)), None)
         if ge is None or le is None:
             raise ValueError(f"No GE and/or LE found: {blank_fields}")
-        distance = QDoubleSpinBox(minimum=float(ge), maximum=float(le), decimals=2)
+        distance = QDoubleSpinBox(minimum=float(ge), maximum=float(le), decimals=2)  # type: ignore
         distance.setSingleStep(0.1)
         distance.setValue(self.processing_settings.video.encoder_settings.libjxl.distance)
         distance.valueChanged.connect(
@@ -310,12 +310,12 @@ class LibjxlGUI(EncoderGUI):
         common.ToolTip(
             distance,
             "Target Butteraugli distance. Lower values yield higher quality. "
-            f"0.0 is true lossless; valid range is {float(ge)} to {float(le)}; default is {distance_field.default}.",
+            f"0.0 is true lossless; valid range is {float(ge)} to {float(le)}; default is {distance_field.default}.",  # type: ignore
         )
 
         effort_field = blank_fields["effort"]
-        ge = next((int(m.ge) for m in effort_field.metadata if isinstance(m, Ge)), None)
-        le = next((int(m.le) for m in effort_field.metadata if isinstance(m, Le)), None)
+        ge = next((int(m.ge) for m in effort_field.metadata if isinstance(m, Ge)), None)  # type: ignore
+        le = next((int(m.le) for m in effort_field.metadata if isinstance(m, Le)), None)  # type: ignore
         if ge is None or le is None:
             raise ValueError(f"No GE and/or LE found: {blank_fields}")
         effort = QSlider(Qt.Orientation.Horizontal)
