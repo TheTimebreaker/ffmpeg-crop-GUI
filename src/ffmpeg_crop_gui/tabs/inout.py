@@ -188,7 +188,10 @@ class InOut(QWidget):
         self._update_encoder_options()
 
     def _update_encoder_options(self) -> None:
-        compatible_encoders = encoders.VIDEO_ENCODERS_BY_CONTAINER[self.processing_settings.output.container]
+        if self.processing_settings.file is None:
+            compatible_encoders = list(encoders.VideoEncoderEnum)
+        else:
+            compatible_encoders = list(encoders.VIDEO_ENCODERS_BY_CONTAINER[self.processing_settings.output.container])
         selected = self.processing_settings.video.selected_encoder
         if selected not in compatible_encoders:
             selected = compatible_encoders[0]
