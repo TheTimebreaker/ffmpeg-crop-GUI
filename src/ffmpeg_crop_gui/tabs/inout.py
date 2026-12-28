@@ -54,6 +54,7 @@ class InOut(QWidget):
             encoders.VideoEncoderEnum.LIBX264: encoders_gui.Libx264GUI,
             encoders.VideoEncoderEnum.LIBX265: encoders_gui.Libx265GUI,
             encoders.VideoEncoderEnum.LIBWEBP: encoders_gui.LibwebpGUI,
+            encoders.VideoEncoderEnum.LIBJXL: encoders_gui.LibjxlGUI,
         }
         self._build_ui()
 

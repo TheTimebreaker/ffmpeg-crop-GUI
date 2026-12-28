@@ -116,7 +116,7 @@ class Libx264GUI(EncoderGUI):
         )
         preset.setCurrentText(self.processing_settings.video.encoder_settings.libx264.preset)
         form.addRow("Preset", preset)
-        common.ToolTip(preset, f"Slower presets trade encoding time for better compression. The default is {blank_fields["preset"].default}.")
+        common.ToolTip(preset, f"Slower presets trade encoding time for better compression. The default is {blank_fields['preset'].default}.")
 
         tune = QComboBox()
         tune.addItems(list(encoders.Libx264Tune))
@@ -184,7 +184,7 @@ class Libx265GUI(EncoderGUI):
         )
         preset.setCurrentText(self.processing_settings.video.encoder_settings.libx265.preset)
         form.addRow("Preset", preset)
-        common.ToolTip(preset, f"Slower presets trade encoding time for better compression. The default is {blank_fields["preset"].default}.")
+        common.ToolTip(preset, f"Slower presets trade encoding time for better compression. The default is {blank_fields['preset'].default}.")
 
         tune = QComboBox()
         tune.addItems(list(encoders.Libx265Tune))
@@ -281,5 +281,73 @@ class LibwebpGUI(EncoderGUI):
         preset.setCurrentText(self.processing_settings.video.encoder_settings.libwebp.preset)
         form.addRow("Preset", preset)
         common.ToolTip(preset, f"Automatic encoding settings based on the image type. Default: {blank_fields['preset'].default}.")
+
+        self._layout.addWidget(group)
+
+
+class LibjxlGUI(EncoderGUI):
+    def __init__(self, processing_settings: gui_vars.ProcessingSettings) -> None:
+        super().__init__(processing_settings)
+
+        self.processing_settings = processing_settings
+        blank_fields = type(encoders.Libjxl()).model_fields
+
+        group = QGroupBox("libjxl options")
+        form = QFormLayout(group)
+
+        distance_field = blank_fields["distance"]
+        ge = next((m.ge for m in distance_field.metadata if isinstance(m, Ge)), None)
+        le = next((m.le for m in distance_field.metadata if isinstance(m, Le)), None)
+        if ge is None or le is None:
+            raise ValueError(f"No GE and/or LE found: {blank_fields}")
+        distance = QDoubleSpinBox(minimum=float(ge), maximum=float(le), decimals=2)
+        distance.setSingleStep(0.1)
+        distance.setValue(self.processing_settings.video.encoder_settings.libjxl.distance)
+        distance.valueChanged.connect(
+            lambda value: setattr(self.processing_settings.video.encoder_settings.libjxl, "distance", value),
+        )
+        form.addRow("Distance", distance)
+        common.ToolTip(
+            distance,
+            "Target Butteraugli distance. Lower values yield higher quality. "
+            f"0.0 is true lossless; valid range is {float(ge)} to {float(le)}; default is {distance_field.default}.",
+        )
+
+        effort_field = blank_fields["effort"]
+        ge = next((int(m.ge) for m in effort_field.metadata if isinstance(m, Ge)), None)
+        le = next((int(m.le) for m in effort_field.metadata if isinstance(m, Le)), None)
+        if ge is None or le is None:
+            raise ValueError(f"No GE and/or LE found: {blank_fields}")
+        effort = QSlider(Qt.Orientation.Horizontal)
+        effort.setRange(ge, le)
+        effort.valueChanged.connect(
+            lambda value: setattr(self.processing_settings.video.encoder_settings.libjxl, "effort", value),
+        )
+        effort_value = QLabel()
+        effort.valueChanged.connect(lambda value, label=effort_value: label.setText(str(value)))
+        effort.setValue(self.processing_settings.video.encoder_settings.libjxl.effort)
+        effort_row = QWidget()
+        effort_layout = QHBoxLayout(effort_row)
+        effort_layout.setContentsMargins(0, 0, 0, 0)
+        effort_layout.addWidget(effort, 1)
+        effort_layout.addWidget(effort_value)
+        form.addRow("Effort", effort_row)
+        common.ToolTip(
+            effort,
+            "Higher effort improves compression consistency and quality per bit at the cost of more CPU time. "
+            f"Valid range is {ge} to {le}; default is {effort_field.default}.",
+        )
+
+        modular_label = QLabel(text="Modular")
+        modular = QCheckBox()
+        modular.setChecked(self.processing_settings.video.encoder_settings.libjxl.modular)
+        modular.toggled.connect(
+            lambda value: setattr(self.processing_settings.video.encoder_settings.libjxl, "modular", value),
+        )
+        modular_description = blank_fields["modular"].description
+        if modular_description:
+            common.ToolTip(modular_label, modular_description)
+            common.ToolTip(modular, modular_description)
+        form.addRow(modular_label, modular)
 
         self._layout.addWidget(group)

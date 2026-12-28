@@ -8,6 +8,7 @@ class VideoEncoderEnum(StrEnum):
     LIBX264 = "libx264"
     LIBX265 = "libx265"
     LIBWEBP = "libwebp"
+    LIBJXL = "libjxl"
 
 
 VideoEncoderMap: dict[VideoEncoderEnum, VideoEncoder] = {}
@@ -214,3 +215,26 @@ class Libwebp(VideoEncoder):
     @property
     def title(self) -> str:
         return VideoEncoderEnum.LIBWEBP
+
+
+class Libjxl(VideoEncoder):
+    distance: float = Field(
+        default=1.0,
+        ge=0.0,
+        le=15.0,
+        description="Target Butteraugli distance. Lower values yield higher quality; 0.0 is true lossless.",
+    )
+    effort: int = Field(
+        default=7,
+        ge=1,
+        le=9,
+        description="Encoding effort. Higher values can improve quality at the cost of more CPU time.",
+    )
+    modular: bool = Field(
+        default=False,
+        description="Force Modular mode instead of allowing the encoder to choose automatically.",
+    )
+
+    @property
+    def title(self) -> str:
+        return VideoEncoderEnum.LIBJXL

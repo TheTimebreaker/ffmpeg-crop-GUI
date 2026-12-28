@@ -161,6 +161,13 @@ class GUI(QMainWindow):
         args.extend(["-preset", str(video_encoder_settings.preset)])
         return args
 
+    def get_encoder_args_video_libjxl(self, video_encoder_settings: encoders.Libjxl) -> list[str]:
+        args = ["-c:v", "libjxl"]
+        args.extend(["-distance", str(video_encoder_settings.distance)])
+        args.extend(["-effort", str(video_encoder_settings.effort)])
+        args.extend(["-modular", str(int(video_encoder_settings.modular))])
+        return args
+
     def get_encoder_args_video(self) -> list[str]:
         selected_encoder = self.processing_settings.video.selected_encoder
         if selected_encoder == encoders.VideoEncoderEnum.GIF:
@@ -171,6 +178,8 @@ class GUI(QMainWindow):
             return self.get_encoder_args_video_libx265(self.processing_settings.video.encoder_settings.libx265)
         elif selected_encoder == encoders.VideoEncoderEnum.LIBWEBP:
             return self.get_encoder_args_video_libwebp(self.processing_settings.video.encoder_settings.libwebp)
+        elif selected_encoder == encoders.VideoEncoderEnum.LIBJXL:
+            return self.get_encoder_args_video_libjxl(self.processing_settings.video.encoder_settings.libjxl)
         raise NotImplementedError(f"Encoder {selected_encoder} is not implemented.")
 
     def get_video_filter_args(self) -> list[str]:
