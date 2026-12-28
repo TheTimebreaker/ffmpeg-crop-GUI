@@ -178,8 +178,8 @@ class GUI(QMainWindow):
         args.extend(["-distance", str(video_encoder_settings.distance)])
         args.extend(["-effort", str(video_encoder_settings.effort)])
         args.extend(["-modular", str(int(video_encoder_settings.modular))])
-        args.extend(["-f", "image2pipe"])  # required for animated libjxl to work at all.
-        args.extend(["-fps_mode", "passthrough"])  # TODO: check if this is dependent on in/out link or if you needs this ALL THE TIME
+        args.extend(["-f", "image2pipe"])  # required for animated libjxl to work at all
+        args.extend(["-fps_mode", "passthrough"])  # required for reasonably sized jxl files
         return args
 
     def get_encoder_args_video(self) -> list[str]:

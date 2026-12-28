@@ -12,13 +12,19 @@ class VideoEncoderEnum(StrEnum):
 
 
 class OutputContainerEnum(StrEnum):
-    MP4 = "mp4"
     GIF = "gif"
+    JXL = "jxl"
+    MKV = "mkv"
+    MP4 = "mp4"
+    WEBP = "webp"
 
 
 VIDEO_ENCODERS_BY_CONTAINER: dict[OutputContainerEnum, tuple[VideoEncoderEnum, ...]] = {
-    OutputContainerEnum.MP4: (VideoEncoderEnum.LIBX264, VideoEncoderEnum.LIBX265),
     OutputContainerEnum.GIF: (VideoEncoderEnum.GIF,),
+    OutputContainerEnum.JXL: (VideoEncoderEnum.LIBJXL,),
+    OutputContainerEnum.MKV: (VideoEncoderEnum.LIBX264, VideoEncoderEnum.LIBX265),
+    OutputContainerEnum.MP4: (VideoEncoderEnum.LIBX264, VideoEncoderEnum.LIBX265),
+    OutputContainerEnum.WEBP: (VideoEncoderEnum.LIBWEBP,),
 }
 
 
