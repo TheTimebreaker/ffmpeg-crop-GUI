@@ -50,15 +50,11 @@ class Gif(VideoEncoder):
     )
     gifimage: bool = Field(
         default=False,
-        description=(
-            "Enables encoding each frame into a full GIF image (gives one file per frame) instead of into one animated GIF file. Default is 'False'."
-        ),
+        description=("Enables encoding each frame into a full GIF image (gives one file per frame) instead of into one animated GIF file."),
     )
     global_palette: bool = Field(
         default=True,
-        description=(
-            "Enables a global palette for the entire GIF where applicable. If disabled, every frame will have it's own palette. Default is 'True"
-        ),
+        description=("Enables a global palette for the entire GIF where applicable. If disabled, every frame will have it's own palette."),
     )
 
     @property
@@ -138,9 +134,20 @@ class Libx264Tune(StrEnum):
 
 
 class Libx264(VideoEncoder):
-    crf: int = Field(default=23, ge=0, le=51)
-    preset: Libx264265Presets = Libx264265Presets.MEDIUM
-    tune: Libx264Tune = Libx264Tune.DEFAULT
+    crf: int = Field(default=23, ge=0, le=51, description="Lower values mean higher quality and larger files. 0 is lossless.")
+    preset: Libx264265Presets = Field(default=Libx264265Presets.MEDIUM, description="Slower presets trade encoding time for better compression.")
+    tune: Libx264Tune = Field(
+        default=Libx264Tune.DEFAULT,
+        description=("""default - default tune
+film - use for high quality movie content; lowers deblocking
+animation - good for cartoons; uses higher deblocking and more reference frames
+grain - preserves the grain structure in old, grainy film material
+stillimage - good for slideshow-like content
+fastdecode - allows faster decoding by disabling certain filters
+zerolatency - good for fast encoding and low-latency streaming
+psnr - ignore this as it is only used for codec development
+ssim - ignore this as it is only used for codec development"""),
+    )
 
     @property
     def title(self) -> str:
@@ -178,9 +185,17 @@ class Libx265Tune(StrEnum):
 
 
 class Libx265(VideoEncoder):
-    crf: int = Field(default=28, ge=0, le=51)
-    preset: Libx264265Presets = Libx264265Presets.MEDIUM
-    tune: Libx265Tune = Libx265Tune.DEFAULT
+    crf: int = Field(default=28, ge=0, le=51, description="Lower values mean higher quality and larger files. 0 is lossless.")
+    preset: Libx264265Presets = Field(default=Libx264265Presets.MEDIUM, description="Slower presets trade encoding time for better compression.")
+    tune: Libx265Tune = Field(
+        default=Libx265Tune.DEFAULT,
+        description=("""default - default tune
+grain - preserves the grain structure in old, grainy film material
+fastdecode - allows faster decoding by disabling certain filters
+zerolatency - good for fast encoding and low-latency streaming
+psnr - ignore this as it is only used for codec development
+ssim - ignore this as it is only used for codec development"""),
+    )
 
     @property
     def title(self) -> str:
@@ -214,20 +229,28 @@ class LibwebpPreset(StrEnum):
 
 
 class Libwebp(VideoEncoder):
-    lossless: bool = Field(default=False, description="Enable lossless WebP encoding.")
+    lossless: bool = Field(default=False, description="Enable lossless encoding.")
     compression_level: int = Field(
         default=4,
         ge=0,
         le=6,
-        description="Compression effort. Higher means more effort. Valid range is 0 to 6.",
+        description=(
+            "For lossy encoding, high values trade quality for encoding speed. \n"
+            "For lossless encoding, high values trade size for encoding speed. \n"
+        ),
     )
     quality: float = Field(
         default=75.0,
         ge=0,
         le=100,
-        description="For lossy encoding, controls image quality. For lossless encoding, controls compression effort.",
+        description=(
+            "For lossy encoding, controls image quality (higher value = higher quality). \n"
+            "For lossless encoding, controls compression effort and time (higher value = more effort, but takes longer). \n"
+        ),
     )
-    preset: LibwebpPreset = LibwebpPreset.DEFAULT
+    preset: LibwebpPreset = Field(
+        default=LibwebpPreset.DEFAULT, description="Automatically sets encoding settings that work best for the specific image type."
+    )
 
     @property
     def title(self) -> str:
@@ -239,7 +262,7 @@ class Libjxl(VideoEncoder):
         default=1.0,
         ge=0.0,
         le=15.0,
-        description="Target Butteraugli distance. Lower values yield higher quality; 0.0 is true lossless.",
+        description="Target Butteraugli distance. Lower values mean higher quality; 0.0 is lossless.",
     )
     effort: int = Field(
         default=7,

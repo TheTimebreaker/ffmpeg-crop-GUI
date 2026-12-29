@@ -6,6 +6,8 @@ lazy import tempfile
 lazy from pathlib import Path
 lazy from typing import Any
 
+lazy from annotated_types import Ge, Le
+lazy from pydantic.fields import FieldInfo
 lazy from PySide6.QtWidgets import QWidget
 
 
@@ -36,3 +38,26 @@ def create_temp_file() -> Path:
 
 def ffmpeg_drawtext_escape(text: str) -> str:
     return text.replace("\\", "\\\\").replace(":", "\\:").replace("%", "%%").replace("'", "\\'")
+
+
+def generate_description(model_fields: dict[str, FieldInfo], field_name: str, allow_modification: bool = True) -> str | None:
+    field = model_fields.get(field_name, None)
+    if not field:
+        return None
+
+    description = field.description
+    if not description:
+        return None
+    return_description = description
+    if not allow_modification:
+        return return_description
+
+    ge = next((m.ge for m in field.metadata if isinstance(m, Ge)), None)
+    le = next((m.le for m in field.metadata if isinstance(m, Le)), None)
+    if ge is not None and le is not None:
+        return_description = f"{return_description} Values range from {ge} – {le}."  # noqa: RUF001
+
+    default = field.default
+    return_description = f"{return_description} Default is '{default}'."
+
+    return return_description
