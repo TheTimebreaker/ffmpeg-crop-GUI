@@ -134,7 +134,7 @@ class Libx264Tune(StrEnum):
 
 
 class Libx264(VideoEncoder):
-    crf: int = Field(default=23, ge=0, le=51, description="Lower values mean higher quality and larger files. Values range from 0 (lossless) to 51.")
+    crf: int = Field(default=23, ge=0, le=51, description="Lower values mean higher quality and larger files. 0 is lossless.")
     preset: Libx264265Presets = Field(default=Libx264265Presets.MEDIUM, description="Slower presets trade encoding time for better compression.")
     tune: Libx264Tune = Field(
         default=Libx264Tune.DEFAULT,
@@ -185,7 +185,7 @@ class Libx265Tune(StrEnum):
 
 
 class Libx265(VideoEncoder):
-    crf: int = Field(default=28, ge=0, le=51, description="Lower values mean higher quality and larger files. Values range from 0 (lossless) to 51.")
+    crf: int = Field(default=28, ge=0, le=51, description="Lower values mean higher quality and larger files. 0 is lossless.")
     preset: Libx264265Presets = Field(default=Libx264265Presets.MEDIUM, description="Slower presets trade encoding time for better compression.")
     tune: Libx265Tune = Field(
         default=Libx265Tune.DEFAULT,
@@ -237,7 +237,6 @@ class Libwebp(VideoEncoder):
         description=(
             "For lossy encoding, high values trade quality for encoding speed. \n"
             "For lossless encoding, high values trade size for encoding speed. \n"
-            "Values range from 0 to 6."
         ),
     )
     quality: float = Field(
@@ -247,7 +246,6 @@ class Libwebp(VideoEncoder):
         description=(
             "For lossy encoding, controls image quality (higher value = higher quality). \n"
             "For lossless encoding, controls compression effort and time (higher value = more effort, but takes longer). \n"
-            "Values range from 0 to 100."
         ),
     )
     preset: LibwebpPreset = Field(
@@ -264,7 +262,7 @@ class Libjxl(VideoEncoder):
         default=1.0,
         ge=0.0,
         le=15.0,
-        description="Target Butteraugli distance. Lower values mean higher quality; 0.0 is true lossless.",
+        description="Target Butteraugli distance. Lower values mean higher quality; 0.0 is lossless.",
     )
     effort: int = Field(
         default=7,
