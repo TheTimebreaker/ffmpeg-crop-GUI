@@ -34,11 +34,12 @@ class GifGUI(EncoderGUI):
         form = QFormLayout(group)
 
         gifflags_label = QLabel(text="Flags")
-        gifflags = QSpinBox(minimum=0, maximum=3, value=blank_fields["gifflags"].default)
+        gifflags_default = blank_fields["gifflags"].default
+        gifflags = QSpinBox(minimum=0, maximum=3, value=gifflags_default)
         gifflags.valueChanged.connect(
             lambda value: setattr(self.processing_settings.video.encoder_settings.gif, "gifflags", value),
         )
-        gifflags_description = blank_fields["gifflags"].description
+        gifflags_description = common.generate_description(blank_fields, "gifflags", common.NODEFAULT)
         if gifflags_description:
             common.ToolTip(gifflags_label, gifflags_description)
             common.ToolTip(gifflags, gifflags_description)
@@ -46,11 +47,12 @@ class GifGUI(EncoderGUI):
 
         gifimage_label = QLabel(text="Gifimage flag")
         gifimage = QCheckBox()
-        gifimage.setChecked(blank_fields["gifimage"].default)
+        gifimage_default = blank_fields["gifimage"].default
+        gifimage.setChecked(gifimage_default)
         gifimage.toggled.connect(
             lambda value: setattr(self.processing_settings.video.encoder_settings.gif, "gifimage", value),
         )
-        gifimage_description = blank_fields["gifimage"].description
+        gifimage_description = common.generate_description(blank_fields, "gifimage", gifimage_default)
         if gifimage_description:
             common.ToolTip(gifimage_label, gifimage_description)
             common.ToolTip(gifimage, gifimage_description)
@@ -58,11 +60,12 @@ class GifGUI(EncoderGUI):
 
         global_palette_label = QLabel(text="Use global palette")
         global_palette = QCheckBox()
-        global_palette.setChecked(blank_fields["global_palette"].default)
+        global_palette_default = blank_fields["global_palette"].default
+        global_palette.setChecked(global_palette_default)
         global_palette.toggled.connect(
             lambda value: setattr(self.processing_settings.video.encoder_settings.gif, "global_palette", value),
         )
-        global_palette_description = blank_fields["global_palette"].description
+        global_palette_description = common.generate_description(blank_fields, "global_palette", global_palette_default)
         if global_palette_description:
             common.ToolTip(global_palette_label, global_palette_description)
             common.ToolTip(global_palette, global_palette_description)
@@ -81,11 +84,12 @@ class Libx264GUI(EncoderGUI):
         group = QGroupBox("libx264 options")
         form = QFormLayout(group)
 
+        crf_label = QLabel(text="CRF")
         crf_slider = QSlider(Qt.Orientation.Horizontal)
         crf_field = blank_fields["crf"]
+        crf_default = crf_field.default
         ge = next((int(m.ge) for m in crf_field.metadata if isinstance(m, Ge)), None)  # type: ignore
         le = next((int(m.le) for m in crf_field.metadata if isinstance(m, Le)), None)  # type: ignore
-        default = crf_field.default
         if ge is None or le is None:
             raise ValueError(f"No GE and/or LE found: {blank_fields}")
         crf_slider.setRange(ge, le)
@@ -100,42 +104,40 @@ class Libx264GUI(EncoderGUI):
         slider_layout.setContentsMargins(0, 0, 0, 0)
         slider_layout.addWidget(crf_slider, 1)
         slider_layout.addWidget(slider_value)
-        form.addRow("CRF", slider_row)
-        common.ToolTip(
-            crf_slider,
-            (
-                f"Constant Rate Factor: lower values mean higher quality and larger files. {ge} is lossless; "
-                f"{le} is the lowest quality. Default is {default}."
-            ),
-        )
+        crf_description = common.generate_description(blank_fields, "crf", crf_default)
+        if crf_description:
+            common.ToolTip(slider_row, crf_description)
+            common.ToolTip(crf_slider, crf_description)
+        form.addRow(crf_label, slider_row)
 
+        preset_label = QLabel("Preset")
         preset = QComboBox()
+        preset_default = blank_fields["preset"].default
         preset.addItems(list(encoders.Libx264265Presets))
         preset.currentTextChanged.connect(
             lambda value: setattr(self.processing_settings.video.encoder_settings.libx264, "preset", value),
         )
-        preset.setCurrentText(self.processing_settings.video.encoder_settings.libx264.preset)
-        form.addRow("Preset", preset)
-        common.ToolTip(preset, f"Slower presets trade encoding time for better compression. The default is {blank_fields['preset'].default}.")
+        preset.setCurrentText(preset_default)
+        preset_description = common.generate_description(blank_fields, "preset", preset_default)
+        if preset_description:
+            common.ToolTip(preset_label, preset_description)
+            common.ToolTip(preset, preset_description)
+        form.addRow(preset_label, preset)
 
+        tune_label = QLabel("Tune")
         tune = QComboBox()
+        tune_default = blank_fields["tune"].default
         tune.addItems(list(encoders.Libx264Tune))
         tune.currentTextChanged.connect(
             lambda value: setattr(self.processing_settings.video.encoder_settings.libx264, "tune", value),
         )
-        tune.setCurrentText(self.processing_settings.video.encoder_settings.libx264.tune)
-        form.addRow("Tune", tune)
-        common.ToolTip(
-            tune,
-            """film - use for high quality movie content; lowers deblocking
-animation - good for cartoons; uses higher deblocking and more reference frames
-grain - preserves the grain structure in old, grainy film material
-stillimage - good for slideshow-like content
-fastdecode - allows faster decoding by disabling certain filters
-zerolatency - good for fast encoding and low-latency streaming
-psnr - ignore this as it is only used for codec development
-ssim - ignore this as it is only used for codec development """,
-        )
+        tune.setCurrentText(tune_default)
+        tune_description = common.generate_description(blank_fields, "tune", common.NODEFAULT)
+        if tune_description:
+            common.ToolTip(tune_label, tune_description)
+            common.ToolTip(tune, tune_description)
+        form.addRow(tune_label, tune)
+
         self._layout.addWidget(group)
 
 
@@ -149,11 +151,12 @@ class Libx265GUI(EncoderGUI):
         group = QGroupBox("libx265 options")
         form = QFormLayout(group)
 
+        crf_label = QLabel(text="CRF")
         crf_slider = QSlider(Qt.Orientation.Horizontal)
         crf_field = blank_fields["crf"]
+        crf_default = crf_field.default
         ge = next((int(m.ge) for m in crf_field.metadata if isinstance(m, Ge)), None)  # type: ignore
         le = next((int(m.le) for m in crf_field.metadata if isinstance(m, Le)), None)  # type: ignore
-        default = crf_field.default
         if ge is None or le is None:
             raise ValueError(f"No GE and/or LE found: {blank_fields}")
         crf_slider.setRange(ge, le)
@@ -168,39 +171,40 @@ class Libx265GUI(EncoderGUI):
         slider_layout.setContentsMargins(0, 0, 0, 0)
         slider_layout.addWidget(crf_slider, 1)
         slider_layout.addWidget(slider_value)
-        form.addRow("CRF", slider_row)
-        common.ToolTip(
-            crf_slider,
-            (
-                f"Constant Rate Factor: lower values mean higher quality and larger files. {ge} is lossless; "
-                f"{le} is the lowest quality. Default is {default}."
-            ),
-        )
+        crf_description = common.generate_description(blank_fields, "crf", crf_default)
+        if crf_description:
+            common.ToolTip(slider_row, crf_description)
+            common.ToolTip(crf_slider, crf_description)
+        form.addRow(crf_label, slider_row)
 
+        preset_label = QLabel("Preset")
         preset = QComboBox()
+        preset_default = blank_fields["preset"].default
         preset.addItems(list(encoders.Libx264265Presets))
         preset.currentTextChanged.connect(
             lambda value: setattr(self.processing_settings.video.encoder_settings.libx265, "preset", value),
         )
-        preset.setCurrentText(self.processing_settings.video.encoder_settings.libx265.preset)
-        form.addRow("Preset", preset)
-        common.ToolTip(preset, f"Slower presets trade encoding time for better compression. The default is {blank_fields['preset'].default}.")
+        preset.setCurrentText(preset_default)
+        preset_description = common.generate_description(blank_fields, "preset", preset_default)
+        if preset_description:
+            common.ToolTip(preset_label, preset_description)
+            common.ToolTip(preset, preset_description)
+        form.addRow(preset_label, preset)
 
+        tune_label = QLabel("Tune")
         tune = QComboBox()
+        tune_default = blank_fields["tune"].default
         tune.addItems(list(encoders.Libx265Tune))
         tune.currentTextChanged.connect(
             lambda value: setattr(self.processing_settings.video.encoder_settings.libx265, "tune", value),
         )
-        tune.setCurrentText(self.processing_settings.video.encoder_settings.libx265.tune)
-        form.addRow("Tune", tune)
-        common.ToolTip(
-            tune,
-            """grain - preserves the grain structure in old, grainy film material
-fastdecode - allows faster decoding by disabling certain filters
-zerolatency - good for fast encoding and low-latency streaming
-psnr - ignore this as it is only used for codec development
-ssim - ignore this as it is only used for codec development """,
-        )
+        tune.setCurrentText(tune_default)
+        tune_description = common.generate_description(blank_fields, "tune", common.NODEFAULT)
+        if tune_description:
+            common.ToolTip(tune_label, tune_description)
+            common.ToolTip(tune, tune_description)
+        form.addRow(tune_label, tune)
+
         self._layout.addWidget(group)
 
 
@@ -215,18 +219,21 @@ class LibwebpGUI(EncoderGUI):
         form = QFormLayout(group)
 
         lossless_label = QLabel(text="Lossless")
+        lossless_default = blank_fields["lossless"].default
         lossless = QCheckBox()
-        lossless.setChecked(self.processing_settings.video.encoder_settings.libwebp.lossless)
+        lossless.setChecked(lossless_default)
         lossless.toggled.connect(
             lambda value: setattr(self.processing_settings.video.encoder_settings.libwebp, "lossless", value),
         )
-        lossless_description = blank_fields["lossless"].description
+        lossless_description = common.generate_description(blank_fields, "lossless", lossless_default)
         if lossless_description:
             common.ToolTip(lossless_label, lossless_description)
             common.ToolTip(lossless, lossless_description)
         form.addRow(lossless_label, lossless)
 
+        compression_level_label = QLabel("Compression level")
         compression_level_field = blank_fields["compression_level"]
+        compression_level_default = compression_level_field.default
         ge = next((int(m.ge) for m in compression_level_field.metadata if isinstance(m, Ge)), None)  # type: ignore
         le = next((int(m.le) for m in compression_level_field.metadata if isinstance(m, Le)), None)  # type: ignore
         if ge is None or le is None:
@@ -238,38 +245,40 @@ class LibwebpGUI(EncoderGUI):
         )
         compression_value = QLabel()
         compression_level.valueChanged.connect(lambda value, label=compression_value: label.setText(str(value)))
-        compression_level.setValue(self.processing_settings.video.encoder_settings.libwebp.compression_level)
+        compression_level.setValue(compression_level_default)
         compression_row = QWidget()
         compression_layout = QHBoxLayout(compression_row)
         compression_layout.setContentsMargins(0, 0, 0, 0)
         compression_layout.addWidget(compression_level, 1)
         compression_layout.addWidget(compression_value)
-        form.addRow("Compression level", compression_row)
-        common.ToolTip(
-            compression_level,
-            "For lossy encoding, trade quality for encoding speed. For lossless encoding, trade size for encoding speed. "
-            f"Valid range: {ge} to {le}; default: {compression_level_field.default}.",
-        )
+        compression_level_description = common.generate_description(blank_fields, "compression_level", compression_level_default)
+        if compression_level_description:
+            common.ToolTip(compression_level_label, compression_level_description)
+            common.ToolTip(compression_row, compression_level_description)
+        form.addRow(compression_level_label, compression_row)
 
+        quality_label = QLabel("Quality")
         quality_field = blank_fields["quality"]
+        quality_default = quality_field.default
         ge = next((m.ge for m in quality_field.metadata if isinstance(m, Ge)), None)
         le = next((m.le for m in quality_field.metadata if isinstance(m, Le)), None)
         if ge is None or le is None:
             raise ValueError(f"No GE and/or LE found: {blank_fields}")
         quality = QDoubleSpinBox(minimum=float(ge), maximum=float(le), decimals=1)  # type: ignore
         quality.setSingleStep(1.0)
-        quality.setValue(self.processing_settings.video.encoder_settings.libwebp.quality)
+        quality.setValue(quality_default)
         quality.valueChanged.connect(
             lambda value: setattr(self.processing_settings.video.encoder_settings.libwebp, "quality", value),
         )
-        form.addRow("Quality", quality)
-        common.ToolTip(
-            quality,
-            "For lossy encoding, controls image quality. For lossless encoding, controls compression effort and time. "
-            f"Valid range: {float(ge)} to {float(le)}; default: {quality_field.default}.",  # type: ignore
-        )
+        quality_description = common.generate_description(blank_fields, "quality", quality_default)
+        if quality_description:
+            common.ToolTip(quality_label, quality_description)
+            common.ToolTip(quality, quality_description)
+        form.addRow(quality_label, quality)
 
+        preset_label = QLabel("Preset")
         preset = QComboBox()
+        preset_default = blank_fields["preset"].default
         preset.addItems(list(encoders.LibwebpPreset))
         preset.currentTextChanged.connect(
             lambda value: setattr(
@@ -278,9 +287,12 @@ class LibwebpGUI(EncoderGUI):
                 encoders.LibwebpPreset(value),
             ),
         )
-        preset.setCurrentText(self.processing_settings.video.encoder_settings.libwebp.preset)
-        form.addRow("Preset", preset)
-        common.ToolTip(preset, f"Automatic encoding settings based on the image type. Default: {blank_fields['preset'].default}.")
+        preset.setCurrentText(preset_default)
+        preset_description = common.generate_description(blank_fields, "preset", preset_default)
+        if preset_description:
+            common.ToolTip(preset_label, preset_description)
+            common.ToolTip(preset, preset_description)
+        form.addRow(preset_label, preset)
 
         self._layout.addWidget(group)
 
@@ -295,25 +307,28 @@ class LibjxlGUI(EncoderGUI):
         group = QGroupBox("libjxl options")
         form = QFormLayout(group)
 
+        distance_label = QLabel("Distance")
         distance_field = blank_fields["distance"]
+        distance_default = distance_field.default
         ge = next((m.ge for m in distance_field.metadata if isinstance(m, Ge)), None)
         le = next((m.le for m in distance_field.metadata if isinstance(m, Le)), None)
         if ge is None or le is None:
             raise ValueError(f"No GE and/or LE found: {blank_fields}")
         distance = QDoubleSpinBox(minimum=float(ge), maximum=float(le), decimals=2)  # type: ignore
         distance.setSingleStep(0.1)
-        distance.setValue(self.processing_settings.video.encoder_settings.libjxl.distance)
+        distance.setValue(distance_default)
         distance.valueChanged.connect(
             lambda value: setattr(self.processing_settings.video.encoder_settings.libjxl, "distance", value),
         )
-        form.addRow("Distance", distance)
-        common.ToolTip(
-            distance,
-            "Target Butteraugli distance. Lower values yield higher quality. "
-            f"0.0 is true lossless; valid range is {float(ge)} to {float(le)}; default is {distance_field.default}.",  # type: ignore
-        )
+        distance_description = common.generate_description(blank_fields, "distance", distance_default)
+        if distance_description:
+            common.ToolTip(distance_label, distance_description)
+            common.ToolTip(distance, distance_description)
+        form.addRow(distance_label, distance)
 
+        effort_label = QLabel("Effort")
         effort_field = blank_fields["effort"]
+        effort_default = effort_field.default
         ge = next((int(m.ge) for m in effort_field.metadata if isinstance(m, Ge)), None)  # type: ignore
         le = next((int(m.le) for m in effort_field.metadata if isinstance(m, Le)), None)  # type: ignore
         if ge is None or le is None:
@@ -325,26 +340,26 @@ class LibjxlGUI(EncoderGUI):
         )
         effort_value = QLabel()
         effort.valueChanged.connect(lambda value, label=effort_value: label.setText(str(value)))
-        effort.setValue(self.processing_settings.video.encoder_settings.libjxl.effort)
+        effort.setValue(effort_default)
         effort_row = QWidget()
         effort_layout = QHBoxLayout(effort_row)
         effort_layout.setContentsMargins(0, 0, 0, 0)
         effort_layout.addWidget(effort, 1)
         effort_layout.addWidget(effort_value)
-        form.addRow("Effort", effort_row)
-        common.ToolTip(
-            effort,
-            "Higher effort improves compression consistency and quality per bit at the cost of more CPU time. "
-            f"Valid range is {ge} to {le}; default is {effort_field.default}.",
-        )
+        effort_description = common.generate_description(blank_fields, "effort", effort_default)
+        if effort_description:
+            common.ToolTip(effort_label, effort_description)
+            common.ToolTip(effort_row, effort_description)
+        form.addRow(effort_label, effort_row)
 
         modular_label = QLabel(text="Modular")
         modular = QCheckBox()
-        modular.setChecked(self.processing_settings.video.encoder_settings.libjxl.modular)
+        modular_default = blank_fields["modular"].default
+        modular.setChecked(modular_default)
         modular.toggled.connect(
             lambda value: setattr(self.processing_settings.video.encoder_settings.libjxl, "modular", value),
         )
-        modular_description = blank_fields["modular"].description
+        modular_description = common.generate_description(blank_fields, "modular", modular_default)
         if modular_description:
             common.ToolTip(modular_label, modular_description)
             common.ToolTip(modular, modular_description)
