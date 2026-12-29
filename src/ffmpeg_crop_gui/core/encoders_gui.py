@@ -28,7 +28,7 @@ class GifGUI(EncoderGUI):
         super().__init__(processing_settings)
 
         self.processing_settings = processing_settings
-        blank_fields = type(encoders.Gif()).model_fields
+        blank_fields = encoders.Gif.model_fields
 
         group = QGroupBox("gif options")
         form = QFormLayout(group)
@@ -76,7 +76,7 @@ class Libx264GUI(EncoderGUI):
         super().__init__(processing_settings)
 
         self.processing_settings = processing_settings
-        blank_fields = type(encoders.Libx264()).model_fields
+        blank_fields = encoders.Libx264.model_fields
 
         group = QGroupBox("libx264 options")
         form = QFormLayout(group)
@@ -140,7 +140,7 @@ class Libx265GUI(EncoderGUI):
         super().__init__(processing_settings)
 
         self.processing_settings = processing_settings
-        blank_fields = type(encoders.Libx265()).model_fields
+        blank_fields = encoders.Libx265.model_fields
 
         group = QGroupBox("libx265 options")
         form = QFormLayout(group)
@@ -204,7 +204,7 @@ class LibwebpGUI(EncoderGUI):
         super().__init__(processing_settings)
 
         self.processing_settings = processing_settings
-        blank_fields = type(encoders.Libwebp()).model_fields
+        blank_fields = encoders.Libwebp.model_fields
 
         group = QGroupBox("libwebp options")
         form = QFormLayout(group)
@@ -289,7 +289,7 @@ class LibjxlGUI(EncoderGUI):
         super().__init__(processing_settings)
 
         self.processing_settings = processing_settings
-        blank_fields = type(encoders.Libjxl()).model_fields
+        blank_fields = encoders.Libjxl.model_fields
 
         group = QGroupBox("libjxl options")
         form = QFormLayout(group)
