@@ -5,9 +5,10 @@ lazy from pathlib import Path
 lazy from typing import Literal, override
 
 lazy from PySide6.QtCore import QMimeData, QProcess, Qt
-lazy from PySide6.QtGui import QDragEnterEvent, QDropEvent
+lazy from PySide6.QtGui import QColor, QDragEnterEvent, QDropEvent
 lazy from PySide6.QtWidgets import (
     QApplication,
+    QColorDialog,
     QMainWindow,
     QMessageBox,
     QProgressBar,
@@ -41,9 +42,13 @@ class GUI(QMainWindow):
         self.no_audio: bool = False
         self._progress_duration_seconds = 0.0
         self._progress_output_buffer = ""
+        self._ffmpeg_stderr = ""
+        self._ffmpeg_command: list[str] | None = None
+        self._alpha_composite_retry_attempted = False
         self._build_ui()
         self.ffmpeg_process = QProcess(self)
         self.ffmpeg_process.readyReadStandardOutput.connect(self._read_ffmpeg_progress)
+        self.ffmpeg_process.readyReadStandardError.connect(self._read_ffmpeg_stderr)
         self.ffmpeg_process.finished.connect(self._ffmpeg_finished)
         self.ffmpeg_process.errorOccurred.connect(self._ffmpeg_error)
 
@@ -218,6 +223,10 @@ class GUI(QMainWindow):
         for line in lines:
             self._update_progress_from_line(line.strip())
 
+    def _read_ffmpeg_stderr(self) -> None:
+        output = memoryview(self.ffmpeg_process.readAllStandardError().data()).tobytes()
+        self._ffmpeg_stderr += output.decode("utf-8", errors="replace")
+
     def _update_progress_from_line(self, line: str) -> None:
         key, separator, value = line.partition("=")
         if not separator or key != "out_time":
@@ -240,15 +249,83 @@ class GUI(QMainWindow):
 
     def _ffmpeg_finished(self, exit_code: int, exit_status: QProcess.ExitStatus) -> None:
         self._read_ffmpeg_progress()
+        self._read_ffmpeg_stderr()
         if self._progress_output_buffer:
             self._update_progress_from_line(self._progress_output_buffer.strip())
             self._progress_output_buffer = ""
-        self.process_button.setEnabled(True)
         if exit_status != QProcess.ExitStatus.NormalExit or exit_code:
+            if self._try_alpha_composite_retry():
+                return
+            self.process_button.setEnabled(True)
             self._set_progress_result(False)
             QMessageBox.critical(self, "FFmpeg failed", f"FFmpeg exited with code {exit_code}.")
             return
+        self.process_button.setEnabled(True)
         self._set_progress_result(True)
+
+    def _alpha_composite_filter(self, color: QColor) -> str:
+        red, green, blue = color.red(), color.green(), color.blue()
+        height_is_even = self.current_file_settings.crop.height % 2 == 0
+        width_is_even = self.current_file_settings.crop.width % 2 == 0
+        if height_is_even and width_is_even:
+            pixel_format = "yuv420p"
+        elif width_is_even:
+            pixel_format = "yuv422p"
+        else:
+            pixel_format = "yuv444p"
+
+        return (
+            "format=rgba,"
+            f"geq=r='r(X,Y)*alpha(X,Y)/255+{red}*(1-alpha(X,Y)/255)':"
+            f"g='g(X,Y)*alpha(X,Y)/255+{green}*(1-alpha(X,Y)/255)':"
+            f"b='b(X,Y)*alpha(X,Y)/255+{blue}*(1-alpha(X,Y)/255)':"
+            "a=255,"
+            f"format={pixel_format}"
+        )
+
+    def _try_alpha_composite_retry(self) -> bool:
+        if (
+            self._alpha_composite_retry_attempted
+            or self.processing_settings.video.selected_encoder != encoders.VideoEncoderEnum.LIBX265
+            or "Loaded libx265 does not support alpha layer encoding." not in self._ffmpeg_stderr
+            or self._ffmpeg_command is None
+        ):
+            return False
+
+        message = QMessageBox(self)
+        message.setWindowTitle("Alpha channel not supported")
+        message.setText(
+            "This x265 encoder cannot encode alpha transparency. Choose a background color to composite transparent areas against, then retry."
+        )
+        choose_color_button = message.addButton("Choose color...", QMessageBox.ButtonRole.AcceptRole)
+        message.addButton(QMessageBox.StandardButton.Cancel)
+        message.exec()
+        if message.clickedButton() != choose_color_button:
+            return False
+
+        color = QColorDialog.getColor(QColor(Qt.GlobalColor.black), self, "Choose compositing background color")
+        if not color.isValid():
+            return False
+
+        retry_command = self._ffmpeg_command.copy()
+        composite_filter = self._alpha_composite_filter(color)
+        try:
+            filter_index = retry_command.index("-filter:v")
+        except ValueError:
+            filter_index = retry_command.index("-c:v")
+            retry_command[filter_index:filter_index] = ["-filter:v", composite_filter]
+        else:
+            retry_command[filter_index + 1] = f"{composite_filter},{retry_command[filter_index + 1]}"
+
+        self._alpha_composite_retry_attempted = True
+        self._ffmpeg_stderr = ""
+        self._progress_output_buffer = ""
+        self.progress_bar.setValue(0)
+        self.progress_bar.setFormat("Processing: %p%")
+        self.progress_bar.setStyleSheet("")
+        print(printable_command(retry_command))
+        self.ffmpeg_process.start(retry_command[0], retry_command[1:])
+        return True
 
     def _ffmpeg_error(self, error: QProcess.ProcessError) -> None:
         if error == QProcess.ProcessError.FailedToStart:
@@ -344,6 +421,9 @@ class GUI(QMainWindow):
             return
         self._progress_duration_seconds = end_seconds - start_seconds
         self._progress_output_buffer = ""
+        self._ffmpeg_stderr = ""
+        self._ffmpeg_command = cmd
+        self._alpha_composite_retry_attempted = False
         self.progress_bar.setValue(0)
         self.progress_bar.setFormat("Processing: %p%")
         self.progress_bar.setStyleSheet("")
